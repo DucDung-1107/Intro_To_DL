@@ -1,0 +1,130 @@
+{
+  "modalities": [
+    "clinical"
+  ],
+  "n_patients": 11081,
+  "clinical_feature_order": [
+    "project_id",
+    "gender",
+    "race",
+    "prior_treatment",
+    "prior_malignancy",
+    "synchronous_malignancy",
+    "treatments_pharmaceutical_treatment_or_therapy",
+    "treatments_radiation_treatment_or_therapy",
+    "tumor_stage",
+    "age_at_diagnosis"
+  ],
+  "embedding_cardinalities": [
+    33,
+    2,
+    8,
+    3,
+    3,
+    3,
+    3,
+    3,
+    20
+  ],
+  "encoder_levels": {
+    "project_id": [
+      "ACC",
+      "BLCA",
+      "BRCA",
+      "CESC",
+      "CHOL",
+      "COAD",
+      "DLBC",
+      "ESCA",
+      "GBM",
+      "HNSC",
+      "KICH",
+      "KIRC",
+      "KIRP",
+      "LAML",
+      "LGG",
+      "LIHC",
+      "LUAD",
+      "LUSC",
+      "MESO",
+      "OV",
+      "PAAD",
+      "PCPG",
+      "PRAD",
+      "READ",
+      "SARC",
+      "SKCM",
+      "STAD",
+      "TGCT",
+      "THCA",
+      "THYM",
+      "UCEC",
+      "UCS",
+      "UVM"
+    ],
+    "gender": [
+      "female",
+      "male"
+    ],
+    "race": [
+      "american indian or alaska native",
+      "asian",
+      "black or african american",
+      "hispanic or latino",
+      "native hawaiian or other pacific islander",
+      "not hispanic or latino",
+      "white",
+      NaN
+    ],
+    "prior_treatment": [
+      "No",
+      "Yes",
+      NaN
+    ],
+    "prior_malignancy": [
+      "no",
+      "yes",
+      NaN
+    ],
+    "synchronous_malignancy": [
+      "No",
+      "Yes",
+      NaN
+    ],
+    "treatments_pharmaceutical_treatment_or_therapy": [
+      "no",
+      "yes",
+      NaN
+    ],
+    "treatments_radiation_treatment_or_therapy": [
+      "no",
+      "yes",
+      NaN
+    ],
+    "tumor_stage": [
+      "i/ii nos",
+      "is",
+      "stage 0",
+      "stage i",
+      "stage ia",
+      "stage ib",
+      "stage ii",
+      "stage iia",
+      "stage iib",
+      "stage iic",
+      "stage iii",
+      "stage iiia",
+      "stage iiib",
+      "stage iiic",
+      "stage iv",
+      "stage iva",
+      "stage ivb",
+      "stage ivc",
+      "stage x",
+      NaN
+    ]
+  },
+  "age_train_median": 22252.0,
+  "labels_file": "labels.tsv",
+  "clinical_directory": "Clinical"
+}

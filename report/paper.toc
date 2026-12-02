@@ -1,0 +1,25 @@
+\contentsline {section}{List of Tables}{2}{section*.1}%
+\contentsline {section}{List of Figures}{3}{section*.2}%
+\contentsline {section}{List of Abbreviations}{4}{section*.4}%
+\contentsline {section}{\numberline {1}Introduction}{6}{section.6}%
+\contentsline {section}{\numberline {2}Background \& Related Work}{7}{section.11}%
+\contentsline {subsection}{\numberline {2.1}Related Work}{7}{subsection.12}%
+\contentsline {subsubsection}{\numberline {2.1.1}Survival modelling from statistical baselines to deep learning}{7}{subsubsection.13}%
+\contentsline {paragraph}{Scope and limitation.}{7}{section*.14}%
+\contentsline {subsubsection}{\numberline {2.1.2}Pan-cancer multimodal and multi-omics prognosis}{7}{subsubsection.15}%
+\contentsline {subsubsection}{\numberline {2.1.3}Fusion, structure, robustness, and interpretability}{8}{subsubsection.16}%
+\contentsline {subsection}{\numberline {2.2}Background}{8}{subsection.17}%
+\contentsline {section}{\numberline {3}Problem Formulation}{11}{section.25}%
+\contentsline {section}{\numberline {4}Datasets}{12}{section.27}%
+\contentsline {subsection}{\numberline {4.1}Cohort and modality overview}{12}{subsection.28}%
+\contentsline {subsection}{\numberline {4.2}Exploratory data analysis}{13}{subsection.29}%
+\contentsline {section}{\numberline {5}Methodology}{18}{section.36}%
+\contentsline {subsection}{\numberline {5.1}OSCAR architecture}{18}{subsection.37}%
+\contentsline {subsection}{\numberline {5.2}Discrete-time survival head and objective}{18}{subsection.43}%
+\contentsline {subsection}{\numberline {5.3}Analysis controls}{19}{subsection.45}%
+\contentsline {section}{\numberline {6}Experimental Setup}{19}{section.46}%
+\contentsline {section}{\numberline {7}Results}{19}{section.51}%
+\contentsline {section}{\numberline {8}Discussion}{20}{section.52}%
+\contentsline {section}{\numberline {9}Conclusion}{20}{section.53}%
+\contentsline {section}{\numberline {A}Appendices}{21}{appendix.54}%
+\contentsline {subsection}{\numberline {A.1}Input data dictionary}{21}{subsection.55}%

@@ -1,0 +1,4 @@
+695edbe7-d46a-433f-9ae8-a8978a19a320.FPKM-UQ.txt.gz | UUID=930dc480-9849-457e-a169-c4b18e3631f7 | GDC state=deleted; no replacement version
+7ccde6e8-d7f3-4c06-93aa-87c3c1c5fa89.FPKM-UQ.txt.gz | UUID=a93b6fdc-5b49-4f64-82a4-88827413e0c7 | GDC state=deleted; no replacement version
+5b27b38e-d7c3-4af7-9fe8-4af4d7d49f1a.FPKM-UQ.txt.gz | UUID=894d36bd-6073-4a51-8f8f-8dff3c526a4d | GDC state=deleted; no replacement version
+fc06a930-e3a1-4775-a126-610a531c655b.FPKM-UQ.txt.gz | UUID=bbedf79f-f465-4164-8b1f-a60cc597987c | GDC state=deleted; no replacement version

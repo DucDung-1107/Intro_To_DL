@@ -1,0 +1,17 @@
+# Downloaded and generated TCGA datasets (kept outside version control)
+/raw/
+/preprocessed/
+/baseline_clinical/
+/multisurv_ready/Clinical/
+
+# Large local archive; retrieve or rebuild data instead
+/src/MultiSurv-TCGA-Raw.zip
+
+# Python and notebook runtime artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Training outputs and local tooling caches
+/multisurv/.training_logs/
+/tools/__pycache__/
