@@ -602,80 +602,156 @@ Finally, Figure~\ref{fig:eda_omics} compares the patient geometry of the three p
     \label{fig:eda_omics}
 \end{figure}
 
+\section{Background and Preliminaries}
+\label{sec:preliminaries}
+
+\subsection{Survival Prediction Setting}
+
+Each patient contributes covariates, an observed follow-up time, and an event indicator. The prediction task is to estimate an individual survival curve while accounting for right censoring. We therefore distinguish methods that estimate group-level survival from models that use patient covariates to predict individual risk or survival probabilities. All predictive baselines use the same patient-level train, validation, and test split as the proposed model.
+
+\subsection{Classical Survival Baselines}
+
+Kaplan--Meier estimation provides a non-parametric reference for observed survival in clinically or biologically defined groups; it is descriptive rather than an individual predictor. Cox proportional hazards (Cox PH) is the principal linear covariate baseline. For high-dimensional molecular inputs, Cox PH is fitted after train-only dimensionality reduction. Elastic-Net Cox extends this baseline with combined $L_1$ and $L_2$ regularisation, enabling fitting and feature selection in the high-dimensional setting.
+
+\subsection{Tree-Based Survival Baselines}
+
+Random survival forests (RSF) model non-linear effects and interactions through survival trees and bootstrap aggregation. Gradient boosting survival analysis (GBSA) fits an additive sequence of weak learners under a survival objective. These methods provide flexible non-neural comparisons to assess whether gains from learned multimodal representations exceed those available from non-linear tabular models.
+
+\subsection{Multimodal Fusion Controls}
+
+The neural reference is MultiSurv-style late fusion: modality-specific encoders produce aligned patient representations that are combined by element-wise max fusion before a discrete-time survival head. We also evaluate interaction-aware fusion controls, including InterFusion-style cross-modal updates, under the same encoders, data split, and survival target. These controls isolate the value of interaction from changes in input processing or evaluation.
+
 \section{Methodology}
 \label{sec:methodology}
 
-\subsection{OSCAR architecture}
+For patient $i$, OSCAR receives a partially observed set of modalities $\{(x_i^m,a_i^m):m\in\mathcal M\}$, where $\mathcal M=\{\mathrm{clinical},\mathrm{mRNA},\mathrm{miRNA},\mathrm{CNV}\}$ and $a_i^m$ denotes availability. The task is to estimate an individual right-censored survival curve from measurements that differ in scale, topology, and missingness. OSCAR is built around one design question: how can modalities exchange prognostic context without first forcing their raw variables into a common representation? Its answer is a residual interaction architecture. Each modality is first encoded with an inductive bias matched to its measurement process; only the resulting patient-level representations interact. Cross-modal updates are then added to, rather than substituted for, a late-fusion reference. This construction makes the role of interaction explicit and experimentally testable while preserving the same inputs and survival target. Figure~\ref{fig:method_overview} summarises the pipeline.
 
-For patient $i$, let $x_i^m$ denote the input for modality $m\in\{\mathrm{clin},\mathrm{mRNA},\mathrm{miRNA},\mathrm{CNV}\}$. A separate encoder maps each modality to a 512-dimensional representation:
+\begin{figure}[H]
+    \centering
+    \makebox[\linewidth][c]{\includegraphics[width=1.18\linewidth]{figures/overview_method_illustration_cropped.pdf}}
+    \caption{Overview of OSCAR. Clinical, miRNA, mRNA, and CNV inputs are first represented by modality-specific encoders. InterFusion then exchanges context across these representations and produces a fused patient embedding, which is mapped to discrete-time survival curves by a neural head and, optionally, a random survival forest.}
+    \label{fig:method_overview}
+\end{figure}
+
+\subsection{Modality-specific encoders}
+\label{sec:modality-encoders}
+
+Each encoder is chosen according to the structure available within its modality: clinical variables are heterogeneous fields, mRNA features have supplied graph and pathway relations, the miRNA panel has no graph supplied to this pipeline, and CNV states are ordered along chromosomes. The encoders differ internally but terminate in vectors of the same dimension,
 \begin{equation}
-    h_i^m=f_m(x_i^m)\in\mathbb{R}^{512}.
+    h_i^m=a_i^m\,\phi_m(x_i^m)\in\mathbb{R}^{512}.
 \end{equation}
-Separate encoders are required because the four inputs have different statistical structure and biological meaning. The clinical encoder combines categorical embeddings with the scaled age feature. The mRNA and miRNA encoders use modality-specific MLPs. The CNV encoder uses categorical state embeddings before its MLP.
+The shared 512-dimensional interface makes the four branches compatible with a fixed fusion operator. If $a_i^m=0$, the assay is excluded before encoding and its branch contributes a zero vector; the same availability mask is supplied to fusion. Each observed branch ends with a linear projection, batch normalisation, and ReLU. This separation between within-modality structure and between-modality interaction is the first component of OSCAR's design.
 
-The late-fusion baseline applies element-wise max fusion:
+\paragraph{Clinical encoder: mixed tabular covariates.}
+Clinical covariates contain different semantic types: age is continuous and the remaining nine variables are categorical. The relevant relation is therefore not genomic proximity or a molecular network, but dependence among named patient attributes. We encode each field as a separate token: an affine map for age and a field-specific embedding table for every categorical variable. This construction is invariant to arbitrary numeric category labels and retains which variable generated each token. Self-attention then learns context-dependent field interactions, and a classification token collects them into the clinical state. With age $r_i$ and categorical codes $c_{ij}$,
 \begin{equation}
-    z_{i,k}^{\mathrm{base}}=\max_m h_{i,k}^{m},\qquad k=1,\ldots,512.
+    T_i^{\mathrm{clinical}}=\left[t_{\mathrm{cls}},\; r_iw_{\mathrm{age}}+b_{\mathrm{age}}+e_{\mathrm{age}},\; E_j(c_{ij})+e_j\right]_{j=1}^{9},
+    \qquad h_i^{\mathrm{clinical}}=A_{\mathrm{clinical}}\!\left(\operatorname{Transformer}(T_i^{\mathrm{clinical}})_{{\mathrm{cls}}}\right).
 \end{equation}
-This baseline is retained as the main control because it is compact, handles modality-specific encoders, and makes it possible to quantify the incremental value of interaction.
+The implementation uses 64-dimensional tokens, four attention heads, and two Transformer layers. It therefore represents interactions among clinical fields rather than treating the tabular input as an unstructured vector.
 
-OSCAR adds a cross-modal interaction block before the same max-fusion operation. For each modality $m$, its representation is the query and the other three representations form the key--value context. The resulting cross-attention update is added residually and followed by LayerNorm and a feed-forward block:
+\paragraph{mRNA encoder: network and pathway structure.}
+Unlike clinical fields, an mRNA coordinate denotes a gene with supplied molecular neighbourhoods and overlapping pathway memberships. The representation should therefore retain two levels of organisation: local interactions among connected genes and aggregate activity across pathway members. We first represent each gene by a value projection and identity embedding, $v_{ig}=x_{ig}w_g+e_g$. Two graph-attention layers on the fixed, panel-aligned STRING graph then form contextualised gene states $r_{ig}$; attention permits the contribution of a connected neighbour to vary with the patient's expression pattern. Reactome memberships $M_{gp}$ pool these states into pathway summaries before patient-level aggregation:
 \begin{equation}
-    u_i^m=\operatorname{LayerNorm}\left(h_i^m+
-    \operatorname{CrossAttn}(h_i^m,\{h_i^{m'}:m'\neq m\})\right),
+    p_{ip}=\frac{\sum_g M_{gp}r_{ig}}{\sum_g M_{gp}},\qquad
+    \beta_{ip}=\frac{\exp\{u^\top\tanh(Wp_{ip})\}}{\sum_{p'}\exp\{u^\top\tanh(Wp_{ip'})\}},\qquad
+    h_i^{\mathrm{mRNA}}=A_{\mathrm{mRNA}}\!\left(\sum_p\beta_{ip}p_{ip}\right).
 \end{equation}
+The mRNA branch therefore moves from gene-level context to pathway-level state before producing $h_i^{\mathrm{mRNA}}$. The graph--pathway hierarchy concentrates model capacity on structured biological relations instead of freely mixing all gene pairs.
+
+\paragraph{miRNA encoder: latent global factors.}
+The miRNA branch addresses the complementary case. Its 1,881 features require a global summary, but the pipeline does not provide a curated graph that would justify restricting information flow to specified pairs. Applying the mRNA encoder here would therefore introduce relations not present in the data specification. We instead use latent cross-attention: every miRNA can contribute to each learned latent factor, while feature interactions are mediated through a small latent set rather than an unrestricted $F\times F$ attention matrix. Each miRNA receives a value projection and identity embedding, $u_{ig}=x_{ig}w_g+e_g$; $L=32$ latent tokens query the full panel, followed by two Transformer layers over the latent states:
 \begin{equation}
-    \tilde h_i^m=\operatorname{LayerNorm}\left(u_i^m+\operatorname{FFN}(u_i^m)\right).
+    Z_i^{(0)}=\operatorname{CrossAttn}(Q_{\mathrm{latent}},U_i,U_i),\qquad
+    Z_i^{(\ell+1)}=\operatorname{Transformer}_{\ell}(Z_i^{(\ell)}),\qquad
+    h_i^{\mathrm{miRNA}}=A_{\mathrm{miRNA}}\!\left(\frac{1}{L}\sum_{\ell=1}^{L}Z_{i\ell}^{(2)}\right).
 \end{equation}
-The fused OSCAR representation is
+Feature-specific parameters preserve miRNA identity, while latent self-attention learns sample-level co-variation. The resulting representation captures global dependence with cost $O(FL+L^2)$ rather than $O(F^2)$ for $F=1881$.
+
+\paragraph{CNV encoder: discrete genomic states.}
+CNV data require a third geometry. The measurement is a discrete copy state at an ordered genomic locus: the same state has a different representation when assigned to a different gene or chromosome, and coordinated states within a chromosome should not be lost by pooling all genes together. The encoder therefore couples copy state with gene identity, chromosome identity, and within-chromosome position:
 \begin{equation}
-    z_{i,k}^{\mathrm{OSCAR}}=\max_m \tilde h_{i,k}^{m}.
+    u_{ig}=E_{\mathrm{state}}(x_{ig})+E_{\mathrm{gene}}(g)+E_{\mathrm{chr}}(c_g)+\psi(\tilde p_g).
 \end{equation}
-Availability masks are supplied to the interaction and fusion logic so that an absent assay is not confused with an observed profile whose encoded values are near zero. The interaction block is evaluated through ablations; attention weights are not treated as causal effects or biological evidence.
+We first aggregate gene tokens within each chromosome, producing location-aware chromosome summaries. A two-layer, four-head Transformer then models relations among those summaries and a classification token, which is projected to $h_i^{\mathrm{CNV}}$. This separates regional CNV patterns from cross-chromosome configurations and limits global attention to chromosome-level states instead of all $2{,}000^2$ gene pairs. The four branches now meet at the same patient-level space, where cross-modal interaction is introduced in Section~\ref{sec:interfusion}.
 
-\subsection{Discrete-time survival head and objective}
+\subsection{Controlled cross-modal interaction}
+\label{sec:interfusion}
 
-The survival head maps $z_i$ to thirty conditional survival probabilities $\hat q_{ij}$. The predicted curve is
+The central architectural contribution begins after modality-specific encoding. The encoders provide four shared-dimensional representations, but do not specify how evidence in one modality should modify the use of another. Existing late fusion resolves this by combining representations only at the end. OSCAR instead asks whether the representation of one modality should be revised by the observed state of the others, while retaining a late-fusion path as an explicit reference. We use masked element-wise max fusion as that reference,
 \begin{equation}
-    \hat S_i(j)=\prod_{k=1}^{j}\hat q_{ik},\qquad j=1,\ldots,30.
+    z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}h_i^m .
 \end{equation}
-Training uses the censoring-aware discrete-time negative log-likelihood implemented in the project code. For an observed death, the objective rewards survival through the preceding intervals and assigns probability to the event interval. For a censored record, it uses the information that the patient survived at least to the censoring time and does not label later intervals as deaths.
+This operator selects the largest available value at each coordinate but contains no explicit cross-modal conditioning. InterFusion augments it by allowing each modality to read the other observed modalities before fusion. The residual form is deliberate: cross-modal evidence can correct the use of a modality-specific representation when it is corroborated or contradicted elsewhere, but cannot erase that representation at the outset.
 
-\subsection{Analysis controls}
+Each $h_i^m$ is mapped to $K=8$ tokens of width $d=64$, creating multiple channels for cross-modal exchange. After layer normalisation and addition of a modality-type embedding, tokens from modality $m$ query tokens from the other observed modalities:
+\begin{equation}
+    T_i^m=\operatorname{LayerNorm}\!\left(\operatorname{reshape}(W_mh_i^m+b_m)\right)+e_m,
+    \qquad
+    C_i^m=\operatorname{MHA}\!\left(T_i^m,\;[T_i^{m'}]_{m'\neq m},\;[T_i^{m'}]_{m'\neq m}\right).
+\end{equation}
+The query excludes tokens from its own modality; self-context has already been modelled by $\phi_m$. Key-padding masks remove unavailable assays from the key--value set. Four-head attention with dropout $0.05$ produces $C_i^m$, which is decoded and returned to the querying representation through
+\begin{equation}
+    \tilde h_i^m=h_i^m+\alpha_m\,g_i^m\odot D_m\!\left(\operatorname{vec}(C_i^m)\right),
+    \qquad
+    g_i^m=\sigma\!\left(G_m(h_i^m)\right),
+\end{equation}
+where $g_i^m$ gates the correction coordinate-wise. The update supplements $h_i^m$ rather than overwriting it. We initialise $\alpha_m$ to $0.10$ and decoder projections to zero, giving $\tilde h_i^m=h_i^m$ at initialisation. Consequently, OSCAR starts as the hard-max baseline and earns any departure from it through learned cross-modal corrections, rather than through a separately initialised fusion network.
 
-The primary comparison changes one component at a time: classical survival baselines, a max-fusion neural baseline, OSCAR with cross-modal interaction, and ablations that remove cross-attention, residual updates, FFN updates, or selected modalities. All variants use the same patient split, preprocessing boundary, survival head, early-stopping rule, and evaluation code. A higher C-index alone is insufficient; calibration and missing-modality robustness are evaluated alongside discrimination.
+The corrected representations are fused through a residual mixture of hard and soft summaries. A score network $s(\cdot)$ assigns one scalar to each available modality, and a masked softmax gives $\pi_i^m$. We then compute
+\begin{equation}
+    z_i^{\mathrm{soft}}=\sum_{m\in\mathcal{M}}\pi_i^m\tilde h_i^m,\qquad
+    z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}\tilde h_i^m,\qquad
+    z_i=z_i^{\mathrm{max}}+\rho\left(z_i^{\mathrm{soft}}-z_i^{\mathrm{max}}\right),
+\end{equation}
+where $\rho\in[0,1]$ is a learned clamped mixing coefficient initialised at zero. The model thus begins with $z_i=z_i^{\mathrm{max}}$ and can use a patient-specific soft summary only after learning supports a deviation from this reference. InterFusion adapters and auxiliary modality heads are trained alone for 30 warm-up epochs; the inherited encoders and survival head are subsequently fine-tuned at a lower learning rate. Model selection uses validation time-dependent concordance, integrated Brier score as a tie-break, and a negative-log-likelihood guard. The output is the fused embedding $z_i$, which carries modality-specific evidence together with learned cross-modal corrections.
+
+\subsection{Survival prediction from the fused embedding}
+\label{sec:survival-prediction}
+
+The fused embedding $z_i$ is the sole input to the prediction stage. This separation prevents the survival head from introducing a second, untracked route for cross-modal interaction. We predict survival over $K=30$ annual intervals rather than a scalar risk ranking. The neural head comprises a 128-unit layer with batch normalisation, ReLU, and dropout ($0.2$), followed by one logit for each interval. For $j=1,\ldots,K$,
+\begin{equation}
+    \ell_i=W_2\operatorname{Dropout}\!\left(\operatorname{ReLU}(\operatorname{BN}(W_1z_i+b_1))\right)+b_2,\qquad
+    q_{ij}=\sigma(\ell_{ij}),\qquad
+    \hat S_i(j)=\prod_{r=1}^{j}q_{ir}.
+\end{equation}
+Here $q_{ij}$ is the probability that patient $i$ survives interval $j$ conditional on reaching its start. The product therefore yields a non-increasing survival curve. Let $s_{ij}=1$ when interval $j$ is credited as survived and $f_{ij}=1$ only for the interval assigned to an observed event; both indicators are zero otherwise. Given follow-up time and event status, the neural head minimises
+\begin{equation}
+    \mathcal{L}_{\mathrm{NLL}}=-\frac{1}{2K}\sum_i\sum_{j=1}^{K}\left[s_{ij}\log q_{ij}+f_{ij}\log(1-q_{ij})\right],\qquad K=30.
+\end{equation}
+An event contributes survival terms through preceding completed intervals and a failure term in its event interval. A censored observation contributes survival information only up to its censoring time. The implementation uses the original paper-compatible midpoint rule to credit a partially observed interval; censoring is therefore not treated as an event.
+
+The neural head provides one parametric map from $z_i$ to a survival curve. To test whether a non-parametric survival map complements this representation without changing the encoders or fusion mechanism, we additionally fit a random survival forest to the frozen 512-dimensional $z_i$. The forest uses 200 trees (maximum depth 6, minimum leaf size 25, square-root feature subsampling, and 70\% bootstrap samples) and returns a curve on the same annual grid. The two estimates can then be blended:
+\begin{equation}
+    \hat S_i^{\mathrm{blend}}(j)=w\hat S_i^{\mathrm{neural}}(j)+(1-w)\hat S_i^{\mathrm{RSF}}(j),\qquad w\in\{0,0.05,\ldots,1\}.
+\end{equation}
+The weight $w\in\{0,0.05,\ldots,1\}$ is selected on validation data only. The complete model is $\{x_i^m,a_i^m\}_{m\in\mathcal M}\mapsto z_i\mapsto\{\hat S_i^{\mathrm{neural}},\hat S_i^{\mathrm{RSF}}\}\mapsto\hat S_i^{\mathrm{blend}}$. The test split is not used to choose encoder architecture, interaction variant, forest hyperparameters, or blend weight.
 
 \section{Experimental Setup}
 \label{sec:experiments-setup}
 
-The primary endpoint is held-out survival prediction on the untouched test partition. Discrimination is assessed with time-dependent concordance measures. Probability quality is assessed with IPCW-based integrated Brier score and integrated negative binomial log-likelihood, together with calibration plots at prespecified time points when adequate follow-up is available. Confidence intervals are computed with patient-level bootstrap resampling; the number of replicates and random seed will be recorded with each result artifact.
+\subsection{Data}
+\label{sec:data}
 
-Experiments are organised around four questions:
-\begin{enumerate}[leftmargin=*]
-    \item Does the four-modality model improve over clinical-only and classical survival baselines?
-    \item Does cross-modal interaction improve over max fusion when all other conditions are fixed?
-    \item Does any improvement persist across calibration, cancer-type stratification, and repeated seeds?
-    \item Does the model depend on a single modality, particularly clinical variables, or does each modality provide complementary information?
-\end{enumerate}
+\subsection{Evaluation Baselines}
+\label{sec:evaluation-baselines}
 
-The ablation matrix includes clinical-only, each omics modality alone, selected modality combinations, the four-modality baseline, OSCAR without interaction, OSCAR without residual or FFN updates, and OSCAR with one modality removed at test time. Small cancer-type subsets are reported descriptively or omitted from metric-level comparisons when the number of patients or deaths is too small for a stable estimate. Test-set model selection is prohibited.
+\subsection{Metrics}
+\label{sec:metrics}
 
 \section{Results}
 \label{sec:results}
 
-The results section will report cohort composition first, followed by pooled test metrics, cancer-type stratification, ablation results, calibration, and missing-modality robustness after the final training and evaluation run is complete.
-
-\section{Discussion}
-\label{sec:discussion}
-
-The main interpretive question is whether cross-modal interaction adds reproducible information beyond max fusion. A useful improvement must appear on held-out data and must not come with poor calibration or dependence on a single modality. A null result would show that the additional interaction capacity is not justified for this cohort under the specified evaluation protocol.
-
-This study has important limitations. TCGA is retrospective and heterogeneous, and its cancer-type composition and missingness patterns may not represent a clinical deployment population. A pan-cancer model can exploit cancer-type or stage shortcuts. Model attribution is associative, unstable under feature correlation, and not a substitute for biological validation. The 30-year discretisation can be weakly supported at late time points when few patients remain at risk. External cohorts and prospective evaluation are required before clinical use.
+\section{Ablation Studies}
+\label{sec:ablation-studies}
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-OSCAR tests whether cross-modal interaction improves four-modality late fusion for pan-cancer overall-survival prediction. The comparison uses censoring-aware metrics, calibration, modality ablations, and missing-modality checks. Its conclusions will be determined by the held-out experiments.
+\clearpage
+\bibliographystyle{plainnat}
+\bibliography{references}
+
 \clearpage
 \appendix
 \section{Appendices}
@@ -713,9 +789,5 @@ Survival label & Patient follow-up after diagnosis and whether death was observe
 Availability mask & Whether a molecular assay is observed for a patient. & Binary present/absent indicator for each molecular modality. & Directs the missing-modality path; absence is not encoded as a molecular zero. \\
 \end{longtable}
 \normalsize
-
-\clearpage
-\bibliographystyle{plainnat}
-\bibliography{references}
 
 \end{document}

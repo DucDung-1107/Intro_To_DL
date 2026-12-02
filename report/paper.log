@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.10.25)  29 OCT 2026 01:44
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.10.25)  3 DEC 2026 02:40
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1361,7 +1361,7 @@ Package hyperref Info: Link coloring ON on input line 153.
 \openout4 = `paper.out'.
 
 Package hyperref Info: Option `pageanchor' set `false' on input line 165.
-<figure/HUST.png, id=138, 1660.2025pt x 954.56625pt>
+<figure/HUST.png, id=170, 1660.2025pt x 954.56625pt>
 File: figure/HUST.png Graphic file (type png)
 <use figure/HUST.png>
 Package pdftex.def Info: figure/HUST.png  used on input line 266.
@@ -1383,7 +1383,7 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 (C:\Users\Admin\AppData\Roaming\MiKTeX\tex/latex/microtype\mt-msb.cfg
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
-<figure/soict.png, id=140, 448.67625pt x 448.67625pt>
+<figure/soict.png, id=172, 448.67625pt x 448.67625pt>
 File: figure/soict.png Graphic file (type png)
 <use figure/soict.png>
 Package pdftex.def Info: figure/soict.png  used on input line 274.
@@ -1399,27 +1399,27 @@ Package hyperref Info: Option `pageanchor' set `true' on input line 343.
 
  [1
 
-] (paper.lot)
+] [2] (paper.lot)
 \tf@lot=\write6
 \openout6 = `paper.lot'.
 
- [2
+ [3
 
 ] (paper.lof)
 \tf@lof=\write7
 \openout7 = `paper.lof'.
 
- [3
-
-] [4
+ [4
 
 ]
 [5
 
 ] [6
 
-] [7] [8]
-<figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg, id=307, 1424.3
+] [7
+
+] [8] [9]
+<figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg, id=357, 1424.3
 2124pt x 1004.75375pt>
 File: figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg Graphic fi
 le (type jpg)
@@ -1427,8 +1427,8 @@ le (type jpg)
 Package pdftex.def Info: figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJ
 CKjw.jpg  used on input line 487.
 (pdftex.def)             Requested size: 435.32422pt x 307.0857pt.
- [9]
-<figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg, id=332, 853.18
+ [10]
+<figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg, id=382, 853.18
 75pt x 268.00125pt>
 File: figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg Graphic fi
 le (type jpg)
@@ -1436,83 +1436,92 @@ le (type jpg)
 Package pdftex.def Info: figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6
 fgK8.jpg  used on input line 496.
 (pdftex.def)             Requested size: 454.67622pt x 142.82513pt.
- [10 <./figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg>] [11 <.
+ [11 <./figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg>] [12 <.
 /figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg>]
 LaTeX Font Info:    Trying to load font information for T5+cmtt on input line 5
 25.
  (C:\Program Files\MiKTeX\tex/latex/vntex\t5cmtt.fd
 File: t5cmtt.fd 1999/05/25 v2.5h Standard LaTeX font definitions
-) [12]
-<figure/eda/__results___40_0.png, id=355, 1144.0341pt x 568.0422pt>
+) [13]
+<figure/eda/__results___40_0.png, id=405, 1144.0341pt x 568.0422pt>
 File: figure/eda/__results___40_0.png Graphic file (type png)
 <use figure/eda/__results___40_0.png>
 Package pdftex.def Info: figure/eda/__results___40_0.png  used on input line 54
 4.
 (pdftex.def)             Requested size: 425.6556pt x 211.34245pt.
- [13]
-<figure/eda/__results___26_2.png, id=361, 898.3161pt x 346.1733pt>
+ [14]
+<figure/eda/__results___26_2.png, id=411, 898.3161pt x 346.1733pt>
 File: figure/eda/__results___26_2.png Graphic file (type png)
 <use figure/eda/__results___26_2.png>
 Package pdftex.def Info: figure/eda/__results___26_2.png  used on input line 55
 5.
 (pdftex.def)             Requested size: 464.35223pt x 178.93886pt.
- [14 <./figure/eda/__results___40_0.png>]
-<figure/eda/__results___27_2.png, id=368, 793.5246pt x 317.988pt>
+
+[15 <./figure/eda/__results___40_0.png>]
+<figure/eda/__results___27_2.png, id=418, 793.5246pt x 317.988pt>
 File: figure/eda/__results___27_2.png Graphic file (type png)
 <use figure/eda/__results___27_2.png>
 Package pdftex.def Info: figure/eda/__results___27_2.png  used on input line 56
 4.
 (pdftex.def)             Requested size: 464.35223pt x 186.08287pt.
- [15 <./figure/eda/__results___26_2.png> <./figure/eda/__results___27_2.png>]
-<figure/eda/__results___37_0.png, id=376, 796.4154pt x 448.074pt>
+ [16 <./figure/eda/__results___26_2.png> <./figure/eda/__results___27_2.png>]
+<figure/eda/__results___37_0.png, id=426, 796.4154pt x 448.074pt>
 File: figure/eda/__results___37_0.png Graphic file (type png)
 <use figure/eda/__results___37_0.png>
 Package pdftex.def Info: figure/eda/__results___37_0.png  used on input line 57
 5.
 (pdftex.def)             Requested size: 232.17242pt x 130.62183pt.
-<figure/eda/__results___31_0.png, id=377, 1072.4868pt x 494.3268pt>
+<figure/eda/__results___31_0.png, id=427, 1072.4868pt x 494.3268pt>
 File: figure/eda/__results___31_0.png Graphic file (type png)
 <use figure/eda/__results___31_0.png>
 Package pdftex.def Info: figure/eda/__results___31_0.png  used on input line 58
 0.
 (pdftex.def)             Requested size: 232.17242pt x 107.00983pt.
-<figure/eda/__results___34_0.png, id=379, 1289.2968pt x 380.8629pt>
+<figure/eda/__results___34_0.png, id=429, 1289.2968pt x 380.8629pt>
 File: figure/eda/__results___34_0.png Graphic file (type png)
 <use figure/eda/__results___34_0.png>
 Package pdftex.def Info: figure/eda/__results___34_0.png  used on input line 59
 1.
 (pdftex.def)             Requested size: 464.35223pt x 137.16864pt.
- [16 <./figure/eda/__results___37_0.png> <./figure/eda/__results___31_0.png>]
-<figure/eda/__results___33_0.png, id=387, 1289.2968pt x 388.0899pt>
+ [17 <./figure/eda/__results___37_0.png> <./figure/eda/__results___31_0.png>]
+<figure/eda/__results___33_0.png, id=437, 1289.2968pt x 388.0899pt>
 File: figure/eda/__results___33_0.png Graphic file (type png)
 <use figure/eda/__results___33_0.png>
 Package pdftex.def Info: figure/eda/__results___33_0.png  used on input line 60
 0.
 (pdftex.def)             Requested size: 464.35223pt x 139.77147pt.
- [17 <./figure/eda/__results___34_0.png> <./figure/eda/__results___33_0.png>] [
-18] [19] [20] [21
+ [18 <./figure/eda/__results___34_0.png> <./figure/eda/__results___33_0.png>]
+<figures/overview_method_illustration_cropped.pdf, id=446, 1445.4pt x 570.04968
+pt>
+File: figures/overview_method_illustration_cropped.pdf Graphic file (type pdf)
+<use figures/overview_method_illustration_cropped.pdf>
+Package pdftex.def Info: figures/overview_method_illustration_cropped.pdf  used
+ on input line 631.
+(pdftex.def)             Requested size: 570.75876pt x 225.10191pt.
+ [19] [20 <./figures/overview_method_illustration_cropped.pdf>] [21] [22] [23] 
+[24] (paper.bbl [25
 
-] (paper.bbl [22
+]) [26] [27
 
-]) [23] (paper.aux)
+] (paper.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
 Package rerunfilecheck Info: File `paper.out' has not changed.
-(rerunfilecheck)             Checksum: D3DDEF963098A09D4BF7895589D66E13;3916.
+(rerunfilecheck)             Checksum: 7A2574D80157A8370A2AD7589587AD44;5424.
  ) 
 Here is how much of TeX's memory you used:
- 36552 strings out of 467871
- 724716 string characters out of 5428442
- 1234005 words of memory out of 5000000
- 64705 multiletter control sequences out of 15000+600000
+ 36594 strings out of 467871
+ 725629 string characters out of 5428442
+ 1234739 words of memory out of 5000000
+ 64728 multiletter control sequences out of 15000+600000
  650271 words of font info for 85 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  94i,13n,96p,1250b,614s stack positions out of 10000i,1000n,20000p,200000b,200000s
- <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi600\vnti12
-.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi657\vntt
-10.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi600\vn
+ <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi657\vntt10
+.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi600\vnti
+12.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi600\vn
 tt12.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi864\
 vnbx12.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi72
 0\vnbx12.pk> <C:\Users\Admin\AppData\Local\MiKTeX\fonts/pk/ljfour/vntex/vnr/dpi
@@ -1533,9 +1542,9 @@ b><C:/Program Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10.pfb><C:/Progra
 m Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy6.pfb><C:/Program Files/MiKTe
 X/fonts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Program Files/MiKTeX/fonts/type1
 /public/amsfonts/symbols/msbm10.pfb>
-Output written on paper.pdf (24 pages, 2051362 bytes).
+Output written on paper.pdf (28 pages, 2775578 bytes).
 PDF statistics:
- 1030 PDF objects out of 1200 (max. 8388607)
- 102 named destinations out of 1000 (max. 500000)
- 404 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 1226 PDF objects out of 1440 (max. 8388607)
+ 121 named destinations out of 1000 (max. 500000)
+ 473 words of extra memory for PDF output out of 10000 (max. 10000000)
 

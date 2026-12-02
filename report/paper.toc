@@ -1,25 +1,37 @@
-\contentsline {section}{List of Tables}{2}{section*.1}%
-\contentsline {section}{List of Figures}{3}{section*.2}%
-\contentsline {section}{List of Abbreviations}{4}{section*.4}%
-\contentsline {section}{\numberline {1}Introduction}{6}{section.6}%
-\contentsline {section}{\numberline {2}Background \& Related Work}{7}{section.11}%
-\contentsline {subsection}{\numberline {2.1}Related Work}{7}{subsection.12}%
-\contentsline {subsubsection}{\numberline {2.1.1}Survival modelling from statistical baselines to deep learning}{7}{subsubsection.13}%
-\contentsline {paragraph}{Scope and limitation.}{7}{section*.14}%
-\contentsline {subsubsection}{\numberline {2.1.2}Pan-cancer multimodal and multi-omics prognosis}{7}{subsubsection.15}%
-\contentsline {subsubsection}{\numberline {2.1.3}Fusion, structure, robustness, and interpretability}{8}{subsubsection.16}%
-\contentsline {subsection}{\numberline {2.2}Background}{8}{subsection.17}%
-\contentsline {section}{\numberline {3}Problem Formulation}{11}{section.25}%
-\contentsline {section}{\numberline {4}Datasets}{12}{section.27}%
-\contentsline {subsection}{\numberline {4.1}Cohort and modality overview}{12}{subsection.28}%
-\contentsline {subsection}{\numberline {4.2}Exploratory data analysis}{13}{subsection.29}%
-\contentsline {section}{\numberline {5}Methodology}{18}{section.36}%
-\contentsline {subsection}{\numberline {5.1}OSCAR architecture}{18}{subsection.37}%
-\contentsline {subsection}{\numberline {5.2}Discrete-time survival head and objective}{18}{subsection.43}%
-\contentsline {subsection}{\numberline {5.3}Analysis controls}{19}{subsection.45}%
-\contentsline {section}{\numberline {6}Experimental Setup}{19}{section.46}%
-\contentsline {section}{\numberline {7}Results}{19}{section.51}%
-\contentsline {section}{\numberline {8}Discussion}{20}{section.52}%
-\contentsline {section}{\numberline {9}Conclusion}{20}{section.53}%
-\contentsline {section}{\numberline {A}Appendices}{21}{appendix.54}%
-\contentsline {subsection}{\numberline {A.1}Input data dictionary}{21}{subsection.55}%
+\contentsline {section}{List of Tables}{3}{section*.1}%
+\contentsline {section}{List of Figures}{4}{section*.2}%
+\contentsline {section}{List of Abbreviations}{5}{section*.4}%
+\contentsline {section}{\numberline {1}Introduction}{7}{section.6}%
+\contentsline {section}{\numberline {2}Background \& Related Work}{8}{section.11}%
+\contentsline {subsection}{\numberline {2.1}Related Work}{8}{subsection.12}%
+\contentsline {subsubsection}{\numberline {2.1.1}Survival modelling from statistical baselines to deep learning}{8}{subsubsection.13}%
+\contentsline {paragraph}{Scope and limitation.}{8}{section*.14}%
+\contentsline {subsubsection}{\numberline {2.1.2}Pan-cancer multimodal and multi-omics prognosis}{8}{subsubsection.15}%
+\contentsline {subsubsection}{\numberline {2.1.3}Fusion, structure, robustness, and interpretability}{9}{subsubsection.16}%
+\contentsline {subsection}{\numberline {2.2}Background}{9}{subsection.17}%
+\contentsline {section}{\numberline {3}Problem Formulation}{12}{section.25}%
+\contentsline {section}{\numberline {4}Datasets}{13}{section.27}%
+\contentsline {subsection}{\numberline {4.1}Cohort and modality overview}{13}{subsection.28}%
+\contentsline {subsection}{\numberline {4.2}Exploratory data analysis}{14}{subsection.29}%
+\contentsline {section}{\numberline {5}Background and Preliminaries}{18}{section.36}%
+\contentsline {subsection}{\numberline {5.1}Survival Prediction Setting}{18}{subsection.37}%
+\contentsline {subsection}{\numberline {5.2}Classical Survival Baselines}{19}{subsection.38}%
+\contentsline {subsection}{\numberline {5.3}Tree-Based Survival Baselines}{19}{subsection.39}%
+\contentsline {subsection}{\numberline {5.4}Multimodal Fusion Controls}{19}{subsection.40}%
+\contentsline {section}{\numberline {6}Methodology}{19}{section.41}%
+\contentsline {subsection}{\numberline {6.1}Modality-specific encoders}{20}{subsection.43}%
+\contentsline {paragraph}{Clinical encoder: mixed tabular covariates.}{20}{section*.45}%
+\contentsline {paragraph}{mRNA encoder: network and pathway structure.}{21}{section*.47}%
+\contentsline {paragraph}{miRNA encoder: latent global factors.}{21}{section*.49}%
+\contentsline {paragraph}{CNV encoder: discrete genomic states.}{22}{section*.51}%
+\contentsline {subsection}{\numberline {6.2}Controlled cross-modal interaction}{22}{subsection.53}%
+\contentsline {subsection}{\numberline {6.3}Survival prediction from the fused embedding}{23}{subsection.58}%
+\contentsline {section}{\numberline {7}Experimental Setup}{24}{section.62}%
+\contentsline {subsection}{\numberline {7.1}Data}{24}{subsection.63}%
+\contentsline {subsection}{\numberline {7.2}Evaluation Baselines}{24}{subsection.64}%
+\contentsline {subsection}{\numberline {7.3}Metrics}{24}{subsection.65}%
+\contentsline {section}{\numberline {8}Results}{24}{section.66}%
+\contentsline {section}{\numberline {9}Ablation Studies}{24}{section.67}%
+\contentsline {section}{\numberline {10}Conclusion}{24}{section.68}%
+\contentsline {section}{\numberline {A}Appendices}{27}{appendix.70}%
+\contentsline {subsection}{\numberline {A.1}Input data dictionary}{27}{subsection.71}%
