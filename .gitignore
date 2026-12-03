@@ -15,3 +15,11 @@ __pycache__/
 # Training outputs and local tooling caches
 /multisurv/.training_logs/
 /tools/__pycache__/
+
+# Local inference artifacts and published-site checkout (not source code for this repository)
+/introdl-processed-comparable-tcga.zip
+/oscar-inference-artifacts/
+/oscar-processed-data/
+/oscar-survival-demo/
+/site-artifacts/
+/report/tmp/
