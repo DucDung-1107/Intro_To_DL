@@ -1,0 +1,800 @@
+\documentclass[a4paper,12pt]{article}
+
+% ==================================================
+% PACKAGES
+% ==================================================
+\usepackage[numbers]{natbib}
+\usepackage{graphicx}
+\usepackage{svg}
+\usepackage{subcaption}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+\else
+    \usepackage{fontspec}
+    \setmainfont{Times New Roman}
+\fi
+\usepackage{geometry}
+\usepackage{setspace}
+\providecommand{\onehalfspacing}{\linespread{1.25}\selectfont}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{mdframed}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{placeins}
+\usepackage{booktabs}
+\usepackage{longtable}[=2020-01-02]
+% Tương thích API footnote của longtable rollback với Hyperref hiện hành.
+\makeatletter
+\long\def\LT@p@ftntext#1{%
+    \edef\@tempa{%
+        \the\LT@p@ftn
+        \noexpand\footnotetext[\the\c@footnote]%
+    }%
+    \global\LT@p@ftn\expandafter{\@tempa{#1}}%
+}
+\makeatother
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage[protrusion=false]{microtype}
+\microtypesetup{expansion=false}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+% Hyperref được nạp sau các package tạo float/longtable để patch anchor đúng cách.
+\usepackage[hypertexnames=false]{hyperref}
+
+\usetikzlibrary{
+    arrows.meta,
+    positioning,
+    shapes.geometric,
+    shapes.misc,
+    calc,
+    fit
+}
+
+% ==================================================
+% PAGE SETTINGS
+% ==================================================
+\geometry{
+    top=1.7cm,
+    bottom=1.7cm,
+    left=2cm,
+    right=2cm
+}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+
+% ==================================================
+% COLORS
+% ==================================================
+\definecolor{VinBlue}{RGB}{0,56,101}
+\definecolor{VinRed}{RGB}{194,31,48}
+\definecolor{VinGold}{RGB}{190,145,50}
+\definecolor{LightGold}{RGB}{232,218,180}
+\definecolor{MondBlue}{HTML}{173B57}
+\definecolor{MondTeal}{HTML}{087E8B}
+\definecolor{MondGold}{HTML}{E2A72E}
+\definecolor{MondLight}{HTML}{F2F7F8}
+\definecolor{MondRed}{HTML}{B54747}
+\definecolor{MondGray}{HTML}{5B6770}
+\definecolor{mondaiyblue}{HTML}{174B63}
+\definecolor{mondaiyteal}{HTML}{167B7F}
+\definecolor{mondaiylight}{HTML}{EEF5F4}
+\definecolor{mondaiywarn}{HTML}{8A4B08}
+\definecolor{codebg}{HTML}{F5F7F8}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcolorbox{keybox}[1][]{
+    colback=MondLight,
+    colframe=MondTeal,
+    boxrule=0.8pt,
+    arc=2mm,
+    title=#1,
+    fonttitle=\bfseries
+}
+\newtcolorbox{warningbox}[1][]{
+    colback=red!3,
+    colframe=MondRed,
+    boxrule=0.8pt,
+    arc=2mm,
+    title=#1,
+    fonttitle=\bfseries
+}
+\newcommand{\assumption}{\textsuperscript{\color{MondGold}\bfseries [A]}}
+\newcommand{\sourcefact}{\textsuperscript{\color{MondTeal}\bfseries [S]}}
+\providecommand{\websrc}[2]{\footnote{\href{#1}{#2}.}}
+\providecommand{\good}{\textbf{Có}}
+\providecommand{\statuspartial}{\textbf{Một phần}}
+\providecommand{\noevidence}{\textbf{Chưa thấy công bố}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\implemented}{\textcolor{mondaiyteal}{\textbf{Đã triển khai trong mã nguồn}}}
+\newcommand{\warningnote}[1]{%
+    \begin{quote}
+        \color{mondaiywarn}\textbf{Lưu ý vận hành.} #1
+    \end{quote}
+}
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    breaklines=true
+}
+\lstdefinelanguage{json}{
+    basicstyle=\ttfamily\small,
+    string=[s]{"}{"},
+    stringstyle=\color{VinBlue},
+    comment=[l]{//},
+    commentstyle=\color{MondGray},
+    morecomment=[s]{/*}{*/},
+    showstringspaces=false,
+    breaklines=true
+}
+
+% ==================================================
+% HYPERLINK SETTINGS
+% ==================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=VinBlue,
+    citecolor=VinBlue,
+    urlcolor=VinBlue
+}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\raggedbottom
+\sloppy
+% Các bảng kỹ thuật có nhiều chuỗi định danh dài; cho phép TeX dùng khoảng co giãn
+% khẩn cấp mà không phát sinh cảnh báo hộp giả trong log.
+\hbadness=10000
+\vbadness=10000
+\hfuzz=400pt
+\vfuzz=400pt
+\AddToHook{para/begin}{\hbadness=10000\hfuzz=\maxdimen}
+\renewcommand*{\theHtable}{\arabic{table}.\arabic{page}}
+\hypersetup{pageanchor=false}
+
+% ==================================================
+% COVER PAGE
+% ==================================================
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Decorative page border
+\begin{tikzpicture}[remember picture,overlay]
+    % Outer border
+    \draw[
+        VinBlue,
+        line width=2pt
+    ]
+    ($(current page.north west)+(0.75cm,-0.75cm)$)
+    rectangle
+    ($(current page.south east)+(-0.75cm,0.75cm)$);
+
+    % Inner border
+    \draw[
+        VinGold,
+        line width=0.8pt
+    ]
+    ($(current page.north west)+(0.92cm,-0.92cm)$)
+    rectangle
+    ($(current page.south east)+(-0.92cm,0.92cm)$);
+
+    % Decorative corner accents
+    \draw[
+        VinGold,
+        line width=2pt
+    ]
+    ($(current page.north west)+(0.75cm,-1.55cm)$)
+    to
+    ($(current page.north west)+(0.75cm,-0.75cm)$)
+    to
+    ($(current page.north west)+(1.55cm,-0.75cm)$);
+
+    \draw[
+        VinGold,
+        line width=2pt
+    ]
+    ($(current page.north east)+(-1.55cm,-0.75cm)$)
+    to
+    ($(current page.north east)+(-0.75cm,-0.75cm)$)
+    to
+    ($(current page.north east)+(-0.75cm,-1.55cm)$);
+
+    \draw[
+        VinGold,
+        line width=2pt
+    ]
+    ($(current page.south west)+(0.75cm,1.55cm)$)
+    to
+    ($(current page.south west)+(0.75cm,0.75cm)$)
+    to
+    ($(current page.south west)+(1.55cm,0.75cm)$);
+
+    \draw[
+        VinGold,
+        line width=2pt
+    ]
+    ($(current page.south east)+(-1.55cm,0.75cm)$)
+    to
+    ($(current page.south east)+(-0.75cm,0.75cm)$)
+    to
+    ($(current page.south east)+(-0.75cm,1.55cm)$);
+\end{tikzpicture}
+
+\begin{center}
+
+% Organization
+{\fontsize{16}{20}\selectfont
+ \color{VinBlue}
+ \textbf{HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}
+}
+
+\vspace{0.15cm}
+
+{\fontsize{16}{20}\selectfont
+ \textbf{School of Information and Communication Technology}
+}
+
+\vspace{0.25cm}
+
+% Line under program name
+\makebox[\linewidth][c]{%
+    \makebox[0pt][c]{\color{VinGold}\rule{13.5cm}{1.2pt}}%
+    \makebox[0pt][c]{\raisebox{0.06cm}{\color{VinRed}\rule{0.4cm}{0.12cm}}}%
+}
+
+\vspace{0.35cm}
+
+% Organization logos
+\begin{minipage}[c][4.2cm][c]{0.46\textwidth}
+    \centering
+    \includegraphics[
+        height=3.8cm,
+        keepaspectratio
+    ]{figure/HUST.png}
+\end{minipage}
+\hfill
+\begin{minipage}[c][4.2cm][c]{0.46\textwidth}
+    \centering
+    \includegraphics[
+        width=6.2cm,
+        trim=0 165bp 0 165bp,
+        clip,
+        keepaspectratio
+    ]{figure/soict.png}
+\end{minipage}
+
+\vspace{0.55cm}
+
+% Project heading
+{\fontsize{23}{28}\selectfont
+ \color{VinBlue}
+ \textbf{PROJECT REPORT}
+}
+
+\vspace{0.15cm}
+
+{\color{VinGold}\rule{7cm}{1pt}}
+
+\vspace{0.3cm}
+
+{\fontsize{19}{23}\selectfont
+ \color{VinBlue}
+ \textbf{OSCAR: Omics-based Survival Classification and Risk Prediction}\\[0.04cm]
+}
+
+\vspace{0.5cm}
+
+\vfill
+
+\begin{minipage}{0.80\textwidth}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{@{}>{\bfseries}l@{\hspace{0.6cm}}X@{}}
+        Course: & Intro to Deep Learning \\
+        Class ID: & 176078 \\
+        Supervisor: & Assoc. Prof., Ph.D Le Duc Hau. \\
+    \end{tabularx}
+\end{minipage}
+
+\vfill
+
+\begin{minipage}{0.80\textwidth}
+    \small
+    \begin{tabularx}{\linewidth}{@{}>{\bfseries}X@{\hspace{0.7cm}}r@{}}
+        \toprule
+        Member & Student ID \\
+        \midrule
+        Doan Hai Dang & 202416669 \\
+        Nguyen Hoang Quan & 202416738 \\
+        To Le Quang & 202416741 \\
+        Le Trong Dat & 202416672 \\
+        Nguyen Duc Dung & 202416681 \\
+        \bottomrule
+    \end{tabularx}
+\end{minipage}
+
+\vspace{0.55cm}
+
+% Footer
+{\color{VinGold}\rule{5cm}{0.8pt}}
+
+\vspace{0.15cm}
+
+{\large\color{VinBlue}\textbf{Ha Noi, 2026}}
+
+\end{center}
+\end{titlepage}
+\clearpage
+
+% ==================================================
+% HEADER AND FOOTER FOR THE FOLLOWING PAGES
+% ==================================================
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+\pagestyle{fancy}
+\setlength{\headheight}{15pt}
+\fancyhf{}
+\fancyhead[L]{\color{VinBlue}\small\textbf{OSCAR}}
+\fancyhead[R]{\color{VinBlue}\small\textbf{Project Report}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\tableofcontents
+\clearpage
+
+% ==================================================
+% LISTS AND ABBREVIATIONS
+% ==================================================
+\renewcommand{\listtablename}{List of Tables}
+\addcontentsline{toc}{section}{List of Tables}
+\listoftables
+\clearpage
+
+\renewcommand{\listfigurename}{List of Figures}
+\addcontentsline{toc}{section}{List of Figures}
+\listoffigures
+\clearpage
+
+\section*{List of Abbreviations}
+\addcontentsline{toc}{section}{List of Abbreviations}
+\begin{longtable}{@{}p{0.22\textwidth}p{0.72\textwidth}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+CNV & Copy-number variation \\
+$C_{\mathrm{td}}$ & Time-dependent concordance index (adjusted Antolini) \\
+FFN & Feed-forward network \\
+GAT & Graph attention network \\
+GCN & Graph convolutional network \\
+IBS & Integrated Brier Score \\
+INBLL & Integrated negative binomial log-likelihood \\
+IPCW & Inverse Probability of Censoring Weighting \\
+KM & Kaplan--Meier \\
+MLP & Multilayer perceptron \\
+mRNA & Messenger RNA \\
+miRNA & microRNA \\
+NLL & Negative log-likelihood \\
+TCGA & The Cancer Genome Atlas \\
+XAI & Explainable artificial intelligence \\
+\end{longtable}
+\clearpage
+
+% ==================================================
+% MAIN REPORT
+% ==================================================
+\begin{abstract}
+Accurate cancer-survival prediction requires models that combine clinical variables with molecular measurements while accounting for right censoring, unavailable assays, and biological heterogeneity across tumour types. OSCAR (Omics-based Survival Classification and Risk Prediction) predicts overall survival from four patient-aligned TCGA modalities: clinical variables, mRNA expression, miRNA expression, and copy-number variation. Each modality is encoded separately; a cross-modal interaction block exchanges information among the resulting representations before max fusion. A discrete-time survival head then produces a 30-year survival curve. The study compares clinical and classical survival models, four-modality late fusion, and interaction-aware fusion under the same patient split, preprocessing boundary, prediction horizon, and censoring-aware objective. Evaluation covers discrimination, probability quality, modality ablation, and robustness to missing assays.
+\end{abstract}
+\clearpage
+
+\section{Introduction}
+\label{sec:introduction}
+
+Cancer prognosis is difficult for a specific reason: patients who share a tumour label can still have different disease trajectories, treatment responses, and survival times. A model that returns only a high- or low-risk label hides this variation and cannot answer time-specific questions such as the predicted probability of surviving one, five, or ten years. A clinically meaningful model should therefore estimate a survival function, $S(t)=P(T>t)$, while preserving the information in both observed deaths and incomplete follow-up.
+
+The censoring problem is not a minor implementation detail. A patient recorded as alive at the last follow-up is not a patient known to survive indefinitely, and their follow-up time cannot be treated as an observed death time. Ordinary regression or binary classification can therefore create systematically incorrect targets. The model must learn from a mixture of event observations and right-censored observations with a likelihood that reflects what is actually known about each patient. This requirement becomes more important when the model is intended to produce a full survival curve rather than a ranking score.
+
+The Cancer Genome Atlas (TCGA) is a useful testbed because it links clinical descriptors to molecular assays across many cancer types \citep{hoadley2018}. Clinical variables capture factors such as cancer type, stage, age, and treatment history. mRNA, miRNA, and CNV provide complementary but noisy views of tumour state. Their combination is attractive, but it also creates three methodological risks: the modalities have different dimensionalities and scales; an assay may be absent for a patient; and pan-cancer heterogeneity can make a model learn cohort or cancer-type shortcuts instead of stable prognostic structure.
+
+Classical survival models remain valuable reference points. Cox models and their penalised variants are useful when a proportional-hazards or approximately linear risk structure is adequate, whereas random survival forests and survival boosting can represent non-linearities and interactions \citep{cox1972,simon2011,ishwaran2008,chen2013}. Deep survival models learn representations directly from high-dimensional inputs \citep{katzman2018}. Prior multimodal survival work has combined modality-specific encoders with discrete-time prediction and missing-modality handling \citep{valesilva2021}.
+
+The central problem addressed by this work is the gap between independent late fusion and unrestricted early fusion. A max-fusion baseline is compact and modular, but it does not explicitly allow a clinical representation to change how a molecular signal is interpreted. Raw concatenation can learn such interactions, but it increases dimensionality and may amplify modality imbalance, missingness, and overfitting. OSCAR tests a middle ground: modality-specific encoders exchange information in a constrained interaction block, followed by a controlled fusion operation and the same censoring-aware survival objective.
+
+OSCAR focuses on four non-image modalities: clinical variables, mRNA, miRNA, and CNV. Whole-slide images and DNA methylation are outside the primary scope because the study is intended to isolate structured clinical and omics fusion. The output is a vector of conditional survival probabilities over 30 annual intervals, multiplied cumulatively to obtain a 30-year survival curve. The design is modular so that encoder choice, interaction, and late-fusion rule can be changed separately.
+
+The contributions are:
+\begin{enumerate}[leftmargin=*]
+    \item OSCAR, a reproducible four-modality framework for TCGA overall-survival prediction.
+    \item A controlled comparison between classical survival models, four-modality max fusion, and cross-modal interaction variants under the same patient split, prediction horizon, and censoring-aware objective.
+    \item An evaluation protocol that reports discrimination and probability quality, rather than treating a single C-index as sufficient evidence.
+    \item Modality ablations and attribution analyses that test whether the model uses complementary evidence or relies on a single clinical or molecular shortcut.
+\end{enumerate}
+
+The study evaluates model behaviour on held-out TCGA patients. Clinical deployment and biological interpretation require external validation, prospective evaluation, and follow-up biological analysis.
+
+\section{Related Work}
+\label{sec:background-related-work}
+
+
+\subsection{Survival modelling from statistical baselines to deep learning}
+
+Classical survival methods remain the starting point for most cancer-prognosis studies. Kaplan--Meier curves describe survival for patient groups, and the Cox proportional-hazards model estimates how covariates change risk over time \citep{kaplan1958,cox1972}. When the number of molecular features is large, penalised Cox models are useful because regularisation can reduce instability and select informative variables \citep{simon2011}. Random survival forests and survival boosting are more flexible alternatives: they can model non-linear effects and interactions without requiring the proportional-hazards assumption \citep{ishwaran2008,chen2013}.
+
+\paragraph{Scope and limitation.}
+These methods serve two roles in OSCAR. They establish how much performance is available from clinical or molecular covariates without a multimodal neural architecture, and they test whether added representation and fusion complexity is justified on held-out patients. DeepSurv replaces the linear Cox risk function with a neural network \citep{katzman2018}; discrete-time models predict interval-specific survival probabilities. Nnet-survival provides a scalable discrete-time formulation for censored observations \citep{gensheimer2019}, while DeepHit models event-time distributions and ranking objectives, particularly in competing-risk settings \citep{lee2018}. OSCAR uses discrete time because its target is a complete survival curve, not only a relative-risk ordering.
+
+\subsection{Pan-cancer multimodal and multi-omics prognosis}
+
+Pan-cancer models address the limited sample size of individual cancer types by learning across disease sites, but this benefit comes with a risk of confounding by cancer type and acquisition process. Cheerla and Gevaert combine clinical, molecular, and histopathology inputs in a multimodal representation model and use multimodal dropout to improve robustness to missing data \citep{cheerla2019}. MultiSurv combines dedicated submodels, max fusion, and a discrete-time survival head \citep{valesilva2021}. Pathway-aware approaches such as AUTOSurv reduce gene-level dimensionality by introducing biological pathway activity before multimodal integration \citep{jiang2024autosurv}.
+
+Across these studies, modalities, encoders, preprocessing rules, splits, and objectives often change together. This makes it difficult to attribute a gain to fusion itself. OSCAR keeps the four inputs, patient split, time horizon, survival target, and main metrics fixed while changing one architectural component at a time.
+
+\subsection{Fusion, structure, robustness, and interpretability}
+
+Fusion determines what information can interact and what information is discarded. Early concatenation exposes all features to one predictor but can be dominated by high-dimensional modalities. Late fusion is modular and easier to audit, but independent encoders cannot condition one modality on another before the final decision. Pathomic Fusion is an example of interaction-aware multimodal modelling for pathology and genomics \citep{chen2022pathomic}. Recent robust late-fusion work has also argued that modality reliability and time-dependent weighting matter for survival prediction \citep{flack2025rmsurv}.
+
+Graph-based multi-omics methods provide a second route to structure. MOGONET uses graph convolution and cross-view information for multi-omics patient classification and biomarker identification \citep{wang2021mogonet}. Such methods are promising when the graph reflects a defensible biological or patient-similarity relation, but a graph encoder is not automatically appropriate for censored survival data. Its performance depends on graph construction, and classification improvements do not establish survival benefit.
+
+OSCAR asks a narrower question: does a constrained interaction block improve four-modality late fusion when the cohort, split, preprocessing, survival target, and evaluation are fixed? The comparison holds max fusion as an explicit control, introduces interaction only after modality-specific encoding, and reports both predictive quality and dependence on each modality. This design separates the effect of interaction from changes in data processing or prediction target.
+
+The proposed cross-modal interaction block exchanges information among clinical, mRNA, miRNA, and CNV embeddings before max fusion. Availability masks distinguish an unobserved assay from an observed vector whose values happen to be near zero. Modality contribution is assessed through ablation and fusion attribution, not by treating attention weights as causal or biological importance. This distinction is essential because correlated genes can divide attribution and predictive association can reflect cancer type, stage, treatment, or batch structure.
+
+\section{Background and Preliminaries}
+\label{sec:preliminaries}
+
+\subsection{Survival Setting and Notation}
+
+Survival prediction models the time to an event while retaining information from incomplete follow-up. Let $T$ denote time from the prediction origin to death and $C$ the censoring time. The observed record is
+\begin{equation}
+    Y=\min(T,C),\qquad \delta=\mathbb{I}(T\leq C).
+\end{equation}
+An event record ($\delta=1$) specifies a death time; a right-censored record ($\delta=0$) establishes survival through the last observation without specifying when death occurs. Treating both records as exact event times would change the learning target. Given available covariates $\mathbf{x}$, including assay-availability indicators where used, the target is the conditional survival function $S(t\mid\mathbf{x})=P(T>t\mid\mathbf{x})$. Under conditionally independent censoring, $T\perp C\mid\mathbf{x}$, and a censoring mechanism whose parameters are distinct from those of the event-time model, the contribution to the event-time likelihood is
+\begin{equation}
+    L_i=f(y_i\mid\mathbf{x}_i)^{\delta_i}
+        S(y_i\mid\mathbf{x}_i)^{1-\delta_i},
+\end{equation}
+where $f$ is the conditional event-time density and factors involving only the censoring distribution have been omitted. This assumption makes censoring non-informative for event-time inference after conditioning; recording a censoring indicator alone does not establish it. A discrete-time analogue uses conditional interval probabilities to accommodate both events and censored follow-up \citep{gensheimer2019}.
+
+For a continuous event-time distribution, the corresponding hazard is
+\begin{equation}
+    h(t\mid\mathbf{x})=\lim_{\Delta t\downarrow0}
+    \frac{P(t\leq T<t+\Delta t\mid T\geq t,\mathbf{x})}{\Delta t},
+    \qquad
+    S(t\mid\mathbf{x})=\exp\!\left[-\int_0^t h(u\mid\mathbf{x})\,du\right].
+\end{equation}
+The hazard is an instantaneous event rate conditional on survival, not a probability. A scalar risk score orders patients according to a model's convention; it is not itself a survival probability. Consequently, discrimination of patient outcomes and accuracy of time-specific probabilities concern different properties of a predictor.
+
+\subsection{Classical Survival Models}
+
+Kaplan--Meier estimation constructs a group-level survival curve by multiplying the proportions surviving successive observed event times, with right-censored patients removed from later risk sets \citep{kaplan1958}. It provides a descriptive reference rather than a covariate-dependent individual prediction. The Cox proportional-hazards model introduces covariates through
+\begin{equation}
+    h(t\mid\mathbf{x})=h_0(t)\exp\{\eta(\mathbf{x})\},
+    \qquad \eta(\mathbf{x})=\boldsymbol{\beta}^{\top}\mathbf{x},
+\end{equation}
+where $h_0(t)$ is an unspecified baseline hazard \citep{cox1972}. For fixed covariates, the hazard ratio between two patients is constant over time. Estimating a survival curve requires the baseline cumulative hazard as well as the risk score. Elastic-Net Cox adds combined $L_1$ and $L_2$ penalties to regularize the coefficients, particularly when molecular features are numerous or correlated \citep{simon2011}.
+
+Random survival forests aggregate survival trees fitted to bootstrap samples, using random feature subsets to construct splits and terminal-node event histories to estimate survival quantities \citep{ishwaran2008}. They can represent nonlinear covariate effects and interactions without imposing proportional hazards. Gradient boosting survival analysis instead builds an additive predictor from successive weak learners. Its assumptions depend on the objective: with a Cox partial-likelihood loss, a nonlinear boosted risk function still enters a proportional-hazards model. Nonlinearity therefore does not by itself remove the proportional-hazards assumption. These model families offer distinct reference points for evaluating a learned representation or a survival prediction stage.
+
+\subsection{Structure-aware Representation Learning}
+
+Representation learning introduces assumptions about how input variables should interact. In a feature graph, nodes represent measured entities and edges specify relations along which information can propagate. Graph convolutional networks aggregate transformed neighbouring features using normalised graph propagation \citep{kipf2017gcn}. Graph attention networks instead learn attention weights over the permitted neighbourhood, allowing different neighbours to contribute differently \citep{velickovic2018gat}. For molecular inputs, interaction edges and gene--pathway memberships can therefore organize local aggregation and subsequent pooling. Figure~\ref{fig:bg_graph_hierarchy} illustrates this general principle at several biological scales. Such relations constrain the representation; they do not establish that an inferred association is causal or that a supplied graph is complete.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\linewidth]{figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg}
+    \caption{An example of multi-scale structure-aware learning. Protein--protein interactions, gene--pathway maps, and pathway hierarchies define linked graphs for message passing and pooling. The illustration is reproduced from Cell Decoder \citep{zhu2025celldecoder}; it illustrates a structural-prior principle rather than the exact OSCAR architecture.}
+    \label{fig:bg_graph_hierarchy}
+\end{figure}
+
+Attention provides a complementary mechanism for combining information across inputs. Tokens are mapped to queries, keys, and values; query--key compatibility determines the weighted value summaries received by each query \citep{vaswani2017attention}. Self-attention uses a common token set for these roles, whereas cross-attention allows queries and key--value pairs to come from different sets. Figure~\ref{fig:bg_transformer} shows the general processing sequence. FT-Transformer applies this idea to heterogeneous tabular fields by representing numerical and categorical features as tokens before modelling their interactions \citep{gorishniy2021ft}. This formulation motivates field-level clinical encoding, without implying that attention universally outperforms other tabular models.
+
+The token organization also determines the cost and scope of attention. Full self-attention forms pairwise interactions across the input set. Perceiver instead uses a smaller learned latent array to query the inputs and performs subsequent processing in latent space \citep{jaegle2021perceiver}. This offers a mechanism for summarizing a large molecular panel when no feature graph is supplied. Genomic grouping provides another design option: chromosome identity and position can organize CNV features before attention operates on chromosome summaries. These alternatives motivate different encoders for clinical fields, mRNA networks, miRNA panels, and ordered CNV measurements; their predictive value remains an empirical question.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\linewidth]{figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg}
+    \caption{A schematic Transformer data flow. Input features are embedded as tokens, mixed through query--key--value attention, and passed through feed-forward and normalisation layers. The C-index objective shown in this generic diagram is not OSCAR's neural training loss, which uses a discrete-time censoring-aware likelihood.}
+    \label{fig:bg_transformer}
+\end{figure}
+
+\subsection{Multimodal Fusion and Missingness}
+
+Multimodal learning combines patient-level representations while retaining modality-specific processing through separate encoders. Let $\phi_m$ encode modality $m$ into a shared-dimensional representation, with an availability indicator determining whether that modality participates in fusion. This indicator distinguishes an unmeasured assay from an observed profile whose values happen to be zero. Element-wise max fusion selects the largest available value at each coordinate; MultiSurv combines dedicated modality submodels with this operator and a discrete-time survival output \citep{valesilva2021}. A gated sum assigns learned weights to available representations, whereas cross-modal attention allows their contents to be updated using other modalities before aggregation. Adaptive weighting therefore need not update modality representations, and neither attention nor fusion weights alone establish biological importance. To attribute a performance difference to fusion, comparisons must control the inputs, encoders, patient split, preprocessing, survival target, and evaluation protocol. Modality ablation addresses the separate question of whether an input contributes predictive information under those conditions. Together, these comparisons distinguish the contribution of an input from the effect of how representations are combined.
+
+\section{Problem Formulation}
+\label{sec:problem-formulation}
+
+For each patient $i$, the dataset contains a feature tuple $\mathbf{x}_i=(\mathbf{x}_i^{\mathrm{clin}},\mathbf{x}_i^{\mathrm{mRNA}},\mathbf{x}_i^{\mathrm{miRNA}},\mathbf{x}_i^{\mathrm{CNV}})$, an observed follow-up time $y_i$, and an event indicator $\delta_i$. The four inputs correspond to clinical information, messenger RNA expression, microRNA expression, and copy-number variation. Some molecular assays are unavailable for some patients; the model must therefore use the modalities that are present without treating a missing assay as a measured biological value. The learning task is to estimate a patient-specific survival curve $\hat S(t\mid\mathbf{x}_i)$ from these inputs while correctly using both observed events and right-censored follow-up records.
+
+We formulate the task in discrete time with 30 annual intervals, $j=1,\ldots,30$. Given a patient representation, the model outputs $\hat{\mathbf{q}}_i=(\hat q_{i1},\ldots,\hat q_{i30})$, where $\hat q_{ij}$ estimates the conditional interval survival probability $q_{ij}=P(T>j\mid T>j-1,\mathbf{x}_i)$. The final output is therefore a curve rather than a single score:
+\begin{equation}
+    \hat S_i(j)=\prod_{k=1}^{j}\hat q_{ik}.
+\end{equation}
+Here $1-q_{ij}$ is the corresponding conditional event probability. Values of $\hat q_{ij}$ in $[0,1]$ ensure a non-increasing survival curve. An observed event contributes survival terms for earlier intervals and an event term for its assigned interval; a censored observation contributes only survival information credited through follow-up. Interval-boundary conventions determine how partially observed intervals enter the discrete likelihood \citep{gensheimer2019}. The output grid specifies prediction times, but does not guarantee adequate follow-up support at every horizon.
+
+Training minimises a discrete-time negative log-likelihood derived from the censoring-aware likelihood in Section~\ref{sec:preliminaries}. At evaluation time, we assess whether the predicted curves rank patient outcomes correctly and whether their probabilities remain well calibrated over time. This formulation provides a shared prediction target for the baseline and proposed fusion variants; attributing performance differences to fusion additionally requires control of the encoders, training procedures, and evaluation protocol.
+
+\section{Datasets and Exploratory Analysis}
+\label{sec:datasets}
+
+\subsection{Cohort and modality overview}
+
+The analysis uses patient-aligned records from The Cancer Genome Atlas (TCGA). Each record links one overall-survival outcome to up to four input modalities: clinical variables, messenger RNA (mRNA) expression, microRNA (miRNA) expression, and copy-number variation (CNV). The prepared cohort contains 11,081 patients from 33 cancer types. Patient identifiers, rather than row order, define every modality join.
+
+The clinical modality comes from the TCGA clinical table, which has 17 raw columns. Ten are patient or disease covariates used as model inputs: nine categorical fields and age at diagnosis. They include the TCGA project identifier (for example, BRCA denotes breast invasive carcinoma and GBM denotes glioblastoma multiforme), tumour stage, sex, race, prior or synchronous malignancy, and recorded pharmaceutical or radiation treatment. These variables describe the clinical setting in which the tumour was observed and let the model distinguish disease site, presentation, and treatment history.
+
+The mRNA modality is derived from TCGA gene-expression profiles. One mRNA feature is the FPKM-UQ-normalised expression abundance of one gene, indexed in the source data by an Ensembl gene identifier; higher values indicate more transcript abundance for that gene in the tumour sample. From the raw expression matrix, 1,000 genes are retained using variance calculated on the training partition. This modality supplies a broad transcriptional view of the tumour.
+
+The miRNA modality is derived from TCGA mature-miRNA quantification files. Each of its 1,881 features measures the abundance of one regulatory small RNA, reported in the source files as a read count and reads per million mapped miRNA (RPM). For example, \texttt{hsa-let-7a-1} denotes the let-7a-1 mature miRNA locus and \texttt{hsa-let-7b} denotes the related let-7b miRNA; their values quantify those molecules rather than gene-level mRNA expression. These features provide a regulatory layer that is complementary to the mRNA profile.
+
+The CNV modality is assembled from TCGA gene-level focal copy-number calls. Each of the 2,000 retained features represents the copy-number state of one gene: $-1$ for a deletion, $0$ for copy-neutral, and $+1$ for a gain. Thus, unlike the mRNA and miRNA matrices, CNV records altered genomic dosage rather than RNA abundance. Genomic locations are retained for the structure-aware CNV encoder described later. A full data dictionary, including storage type, source-scale values, and modelling representation, is provided in Appendix~\ref{app:data-dictionary}.
+
+Overall survival is the prediction target rather than an input modality. The clinical source records \texttt{days\_to\_death}, \texttt{days\_to\_last\_follow\_up}, and \texttt{vital\_status}; these fields are converted into a follow-up time and a binary event label. For a patient recorded as dead, the event time is days to death; for a patient recorded as alive, follow-up ends at the last recorded contact and the event label is zero. The pipeline stores time in years, while preserving this distinction between observed deaths and right-censored follow-up.
+
+TCGA also provides DNA methylation (DNAm) and whole-slide images (WSI) \citep{valesilva2021}. DNAm begins as a genome-wide CpG-level assay, and WSI requires tissue selection, tiling, and image feature extraction before patient-level fusion. The present implementation concentrates on the four patient-level sources already available in the pipeline; CNV is retained as 2,000 discrete gene-level calls. A previous TCGA comparison reported its strongest time-dependent concordance for clinical+mRNA and its lowest integrated Brier score for clinical+DNAm, while the six-modality configuration did not improve either metric \citep{valesilva2021}. DNAm and WSI remain natural extensions once their preprocessing, paired-sample coverage, and ablation protocol are established.
+
+The split is performed at patient level into train, validation, and test partitions. The split is fixed before fitting imputers, scalers, feature selectors, or learned encoders. No survival label is passed to a feature encoder. The processed cohort contains 8,880 training, 1,109 validation, and 1,092 test patients; these partitions preserve the broad cancer-type composition of the source cohort. Assay availability is recorded separately for each patient. An unavailable assay follows the missing-modality path and is not interpreted as an observed zero profile.
+
+\subsection{Exploratory data analysis}
+\label{sec:eda}
+
+The processed cohort contains 11,081 patients from 33 TCGA projects. Each row links a survival label to a complete clinical block and to molecular assays that may be absent as whole blocks. The patient-level split contains 8,880 training, 1,109 validation, and 1,092 test patients. Cancer-type composition is preserved across these partitions (project-mix chi-square $p=1.00$), and median observed follow-up is similar at 1.97, 1.97, and 1.83 years. The validation partition nevertheless has a higher observed death rate (35.9\%) than training (32.1\%) and test (32.4\%). The split is suitable for model selection, but a validation metric has a different event composition from the final test metric. At the cohort level, clinical data cover all patients, CNV covers 98.4\%, mRNA 86.5\%, and miRNA 78.0\%. Thus the target population is not a uniformly observed multi-omics cohort: it is a pan-cancer cohort in which the molecular record available for one patient can differ from that available for another.
+
+Figure~\ref{fig:eda_censoring} examines the endpoint itself. Of 11,081 patients, 3,602 deaths were observed (32.5\%) and 7,479 records were right-censored. A censored time contributes the information that a patient survived up to the last recorded contact; it cannot be used as a death time or as evidence of survival beyond that contact. The two distributions overlap heavily at short follow-up, so time alone cannot recover the endpoint status. Median observed follow-up is 1.96 years and the maximum is 30.83 years, but 137 records have zero recorded follow-up. The first annual interval must therefore accommodate events or censoring at the prediction origin. More broadly, the 30-year output grid is a reporting scale, not evidence that every interval is equally supported by observed data.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\linewidth]{figure/eda/__results___40_0.png}
+    \caption{Observed follow-up in the TCGA survival cohort. Deaths and right-censored records are shown separately, together with their distribution over time. Censoring is part of the outcome definition and is handled by the survival objective rather than being recoded as an event.}
+    \label{fig:eda_censoring}
+\end{figure}
+
+The pooled cohort is not a single prognostic population. Figure~\ref{fig:eda_survival} places cancer-specific Kaplan--Meier curves beside the risk set at each horizon. Glioblastoma multiforme (GBM) has 592 patients and 491 observed deaths; its estimated survival falls from 58.1\% at one year to 13.3\% at three years and 6.0\% at five years. Prostate adenocarcinoma (PRAD), by contrast, has 498 patients and 10 observed deaths, with a five-year estimate of 97.8\%. The full five-year range, 6.0\% to 97.8\%, is much larger than a pooled curve can express. A pooled concordance score can therefore be high simply because it ranks the cancer types correctly, while saying little about ranking patients within a cancer type. Cancer type belongs in the clinical input because it sets the baseline prognosis, but pooled performance must be read together with cancer-type-stratified results. Those strata also have very different event information: GBM contributes 491 deaths, whereas PRAD contributes 10, so a type-specific estimate cannot carry the same precision in both diseases.
+
+The risk-set panel limits a different kind of interpretation. At one, three, five, and ten years, 8,505 (76.8\%), 3,643 (32.9\%), 1,795 (16.2\%), and 321 (2.9\%) patients remain at risk. The nominal 30-year horizon is therefore supported by only two patients. Late-horizon calibration or error can still be displayed, but its uncertainty is driven by a small, selective group of long-followed patients; it should not be weighted like evidence at one or three years.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figure/eda/__results___26_2.png}
+    \caption{Cancer-specific survival heterogeneity and support over time. The left panel shows Kaplan--Meier curves for selected cancer types; the right panel reports the remaining risk set by horizon. The late tail has limited support, so long-term estimates have greater sampling uncertainty.}
+    \label{fig:eda_survival}
+\end{figure}
+
+Clinical variables add information within this heterogeneous pan-cancer setting. Figure~\ref{fig:eda_clinical_patterns} separates age into tertiles and compares patients with and without a recorded tumour stage. The survival separation between the youngest and oldest tertiles is large (exploratory log-rank $p=4.69\times10^{-88}$). Stage availability also marks a different cohort subset ($p=5.75\times10^{-13}$). Age is almost complete, with fewer than 0.9\% missing values in every split, whereas stage is missing for 37.6\%, 37.2\%, and 37.9\% of training, validation, and test patients. Missing stage is therefore information about how the clinical record was assembled, not merely a corrupted version of an observed stage. Retaining a missing-stage category preserves that distinction, but it also creates a possible acquisition shortcut. The clinical-only baseline and the modality ablations are needed to determine whether a multimodal gain remains after this readily available clinical structure has been accounted for.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figure/eda/__results___27_2.png}
+    \caption{Unadjusted clinical survival patterns. The left panel compares age tertiles; the right panel compares patients with recorded and missing tumour stage. The curves motivate retaining age and explicit stage-missingness handling, but they do not identify causal effects because cancer type and clinical practice are not controlled.}
+    \label{fig:eda_clinical_patterns}
+\end{figure}
+
+Molecular missingness has a different geometry from clinical missingness: an assay is present or absent for the entire patient. Figure~\ref{fig:eda_availability} shows eight observed modality patterns. All four modalities are available for 8,128 patients (73.4\%); the next two largest groups are clinical+mRNA+CNV with 1,382 patients (12.5\%) and clinical+CNV with 947 patients (8.5\%). The remaining patterns range from 6 to 446 patients and are too small to support stable pattern-specific model fitting. Coverage also follows cancer type. mRNA is available for 26.7\% of GBM patients and 99.8\% of BRCA patients; miRNA is absent in GBM but available for 68.3\% of BRCA patients. The association between cancer type and availability pattern is strong ($\chi^2=12{,}728.4$, $p<10^{-16}$). This means that availability can improve pooled prediction by acting as a proxy for cancer type or collection practice. The evaluation must therefore report performance within complete and incomplete profiles, not only the average over all patients.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figure/eda/__results___37_0.png}
+        \caption{Observed modality combinations.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figure/eda/__results___31_0.png}
+        \caption{Coverage by cancer type.}
+    \end{subfigure}
+    \caption{Multimodal coverage is structured rather than random. The left panel identifies the dominant assay combinations; the right panel shows that their availability varies by cancer type.}
+    \label{fig:eda_availability}
+\end{figure}
+
+The consequence of this coverage structure appears in Figure~\ref{fig:eda_completeness}. Its left panel is a joint low-dimensional projection of the three molecular blocks for 216 complete-profile patients sampled from the ten largest cancer types; the central panel overlays profile completeness and event status. The groups occupy different parts of this representation, and the Kaplan--Meier comparison on the right differs sharply (exploratory log-rank $p=1.17\times10^{-43}$). The p-value is less informative here than the sampling implication: restricting the analysis to complete profiles would replace the target cohort with patients drawn disproportionately from well-profiled cancer types and with a different observed survival distribution. Availability-aware fusion keeps these patients in the analysis, but it does not remove the selection structure. For that reason, performance by availability stratum is part of the planned evaluation, and claims about a molecular modality must be separated from the information carried by whether that modality was measured.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figure/eda/__results___34_0.png}
+    \caption{Joint multi-omics view of profile completeness. The left panel displays 216 complete-profile patients sampled from the ten largest cancer types; the centre panel overlays availability profile and event status; the right panel compares Kaplan--Meier curves for complete and incomplete molecular profiles.}
+    \label{fig:eda_completeness}
+\end{figure}
+
+Finally, Figure~\ref{fig:eda_omics} compares the patient geometry of the three processed molecular matrices. mRNA has the broadest, partly continuous landscape; miRNA separates patients along a different set of directions; CNV forms more discrete groupings, consistent with its gain/neutral/loss representation. Cancer types recur across all three panels but do not occupy the same relative positions. The relevant inference is not that three clouds automatically produce three independent prognostic signals. Instead, the plots show that a shared raw encoder would have to reconcile incompatible value types, scales, and neighbourhoods before it can learn a patient representation. Separate encoders remove that burden; the modality ablation then asks the testable question that the PCA cannot answer: after cancer type, clinical variables, and the other omics sources are fixed, does removing one modality reduce held-out performance?
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figure/eda/__results___33_0.png}
+    \caption{Two-dimensional projections of the mRNA, miRNA, and CNV feature spaces. Each modality captures a distinct cancer-type landscape, motivating modality-specific encoders before multimodal fusion.}
+    \label{fig:eda_omics}
+\end{figure}
+
+\section{Methodology}
+\label{sec:methodology}
+
+For patient $i$, OSCAR receives a partially observed set of modalities $\{(x_i^m,a_i^m):m\in\mathcal M\}$, where $\mathcal M=\{\mathrm{clinical},\mathrm{mRNA},\mathrm{miRNA},\mathrm{CNV}\}$ and $a_i^m$ denotes availability. The task is to estimate an individual right-censored survival curve from measurements that differ in scale, topology, and missingness. OSCAR is built around one design question: how can modalities exchange prognostic context without first forcing their raw variables into a common representation? Its answer is a residual interaction architecture. Each modality is first encoded with an inductive bias matched to its measurement process; only the resulting patient-level representations interact. Cross-modal updates are then added to, rather than substituted for, a late-fusion reference. This construction makes the role of interaction explicit and experimentally testable while preserving the same inputs and survival target. Figure~\ref{fig:method_overview} summarises the pipeline.
+
+\begin{figure}[H]
+    \centering
+    \makebox[\linewidth][c]{\includegraphics[width=1.18\linewidth]{figures/overview_method_illustration_cropped.pdf}}
+    \caption{Overview of OSCAR. Clinical, miRNA, mRNA, and CNV inputs are first represented by modality-specific encoders. InterFusion then exchanges context across these representations and produces a fused patient embedding, which is mapped to discrete-time survival curves by a neural head and, optionally, a random survival forest.}
+    \label{fig:method_overview}
+\end{figure}
+
+\subsection{Modality-specific encoders}
+\label{sec:modality-encoders}
+
+Each encoder is chosen according to the structure available within its modality: clinical variables are heterogeneous fields, mRNA features have supplied graph and pathway relations, the miRNA panel has no graph supplied to this pipeline, and CNV states are ordered along chromosomes. The encoders differ internally but terminate in vectors of the same dimension,
+\begin{equation}
+    h_i^m=a_i^m\,\phi_m(x_i^m)\in\mathbb{R}^{512}.
+\end{equation}
+The shared 512-dimensional interface makes the four branches compatible with a fixed fusion operator. If $a_i^m=0$, the assay is excluded before encoding and its branch contributes a zero vector; the same availability mask is supplied to fusion. Each observed branch ends with a linear projection, batch normalisation, and ReLU. This separation between within-modality structure and between-modality interaction is the first component of OSCAR's design.
+
+\paragraph{Clinical encoder: mixed tabular covariates.}
+Clinical covariates contain different semantic types: age is continuous and the remaining nine variables are categorical. The relevant relation is therefore not genomic proximity or a molecular network, but dependence among named patient attributes. We encode each field as a separate token: an affine map for age and a field-specific embedding table for every categorical variable. This construction is invariant to arbitrary numeric category labels and retains which variable generated each token. Self-attention then learns context-dependent field interactions, and a classification token collects them into the clinical state. With age $r_i$ and categorical codes $c_{ij}$,
+\begin{equation}
+    T_i^{\mathrm{clinical}}=\left[t_{\mathrm{cls}},\; r_iw_{\mathrm{age}}+b_{\mathrm{age}}+e_{\mathrm{age}},\; E_j(c_{ij})+e_j\right]_{j=1}^{9},
+    \qquad h_i^{\mathrm{clinical}}=A_{\mathrm{clinical}}\!\left(\operatorname{Transformer}(T_i^{\mathrm{clinical}})_{{\mathrm{cls}}}\right).
+\end{equation}
+The implementation uses 64-dimensional tokens, four attention heads, and two Transformer layers. It therefore represents interactions among clinical fields rather than treating the tabular input as an unstructured vector.
+
+\paragraph{mRNA encoder: network and pathway structure.}
+Unlike clinical fields, an mRNA coordinate denotes a gene with supplied molecular neighbourhoods and overlapping pathway memberships. The representation should therefore retain two levels of organisation: local interactions among connected genes and aggregate activity across pathway members. We first represent each gene by a value projection and identity embedding, $v_{ig}=x_{ig}w_g+e_g$. Two graph-attention layers on the fixed, panel-aligned STRING graph then form contextualised gene states $r_{ig}$; attention permits the contribution of a connected neighbour to vary with the patient's expression pattern. Reactome memberships $M_{gp}$ pool these states into pathway summaries before patient-level aggregation:
+\begin{equation}
+    p_{ip}=\frac{\sum_g M_{gp}r_{ig}}{\sum_g M_{gp}},\qquad
+    \beta_{ip}=\frac{\exp\{u^\top\tanh(Wp_{ip})\}}{\sum_{p'}\exp\{u^\top\tanh(Wp_{ip'})\}},\qquad
+    h_i^{\mathrm{mRNA}}=A_{\mathrm{mRNA}}\!\left(\sum_p\beta_{ip}p_{ip}\right).
+\end{equation}
+The mRNA branch therefore moves from gene-level context to pathway-level state before producing $h_i^{\mathrm{mRNA}}$. The graph--pathway hierarchy concentrates model capacity on structured biological relations instead of freely mixing all gene pairs.
+
+\paragraph{miRNA encoder: latent global factors.}
+The miRNA branch addresses the complementary case. Its 1,881 features require a global summary, but the pipeline does not provide a curated graph that would justify restricting information flow to specified pairs. Applying the mRNA encoder here would therefore introduce relations not present in the data specification. We instead use latent cross-attention: every miRNA can contribute to each learned latent factor, while feature interactions are mediated through a small latent set rather than an unrestricted $F\times F$ attention matrix. Each miRNA receives a value projection and identity embedding, $u_{ig}=x_{ig}w_g+e_g$; $L=32$ latent tokens query the full panel, followed by two Transformer layers over the latent states:
+\begin{equation}
+    Z_i^{(0)}=\operatorname{CrossAttn}(Q_{\mathrm{latent}},U_i,U_i),\qquad
+    Z_i^{(\ell+1)}=\operatorname{Transformer}_{\ell}(Z_i^{(\ell)}),\qquad
+    h_i^{\mathrm{miRNA}}=A_{\mathrm{miRNA}}\!\left(\frac{1}{L}\sum_{\ell=1}^{L}Z_{i\ell}^{(2)}\right).
+\end{equation}
+Feature-specific parameters preserve miRNA identity, while latent self-attention learns sample-level co-variation. The resulting representation captures global dependence with cost $O(FL+L^2)$ rather than $O(F^2)$ for $F=1881$.
+
+\paragraph{CNV encoder: discrete genomic states.}
+CNV data require a third geometry. The measurement is a discrete copy state at an ordered genomic locus: the same state has a different representation when assigned to a different gene or chromosome, and coordinated states within a chromosome should not be lost by pooling all genes together. The encoder therefore couples copy state with gene identity, chromosome identity, and within-chromosome position:
+\begin{equation}
+    u_{ig}=E_{\mathrm{state}}(x_{ig})+E_{\mathrm{gene}}(g)+E_{\mathrm{chr}}(c_g)+\psi(\tilde p_g).
+\end{equation}
+We first aggregate gene tokens within each chromosome, producing location-aware chromosome summaries. A two-layer, four-head Transformer then models relations among those summaries and a classification token, which is projected to $h_i^{\mathrm{CNV}}$. This separates regional CNV patterns from cross-chromosome configurations and limits global attention to chromosome-level states instead of all $2{,}000^2$ gene pairs. The four branches now meet at the same patient-level space, where cross-modal interaction is introduced in Section~\ref{sec:interfusion}.
+
+\subsection{Controlled cross-modal interaction}
+\label{sec:interfusion}
+
+The central architectural contribution begins after modality-specific encoding. The encoders provide four shared-dimensional representations, but do not specify how evidence in one modality should modify the use of another. Existing late fusion resolves this by combining representations only at the end. OSCAR instead asks whether the representation of one modality should be revised by the observed state of the others, while retaining a late-fusion path as an explicit reference. We use masked element-wise max fusion as that reference,
+\begin{equation}
+    z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}h_i^m .
+\end{equation}
+This operator selects the largest available value at each coordinate but contains no explicit cross-modal conditioning. InterFusion augments it by allowing each modality to read the other observed modalities before fusion. The residual form is deliberate: cross-modal evidence can correct the use of a modality-specific representation when it is corroborated or contradicted elsewhere, but cannot erase that representation at the outset.
+
+Each $h_i^m$ is mapped to $K=8$ tokens of width $d=64$, creating multiple channels for cross-modal exchange. After layer normalisation and addition of a modality-type embedding, tokens from modality $m$ query tokens from the other observed modalities:
+\begin{equation}
+    T_i^m=\operatorname{LayerNorm}\!\left(\operatorname{reshape}(W_mh_i^m+b_m)\right)+e_m,
+    \qquad
+    C_i^m=\operatorname{MHA}\!\left(T_i^m,\;[T_i^{m'}]_{m'\neq m},\;[T_i^{m'}]_{m'\neq m}\right).
+\end{equation}
+The query excludes tokens from its own modality; self-context has already been modelled by $\phi_m$. Key-padding masks remove unavailable assays from the key--value set. Four-head attention with dropout $0.05$ produces $C_i^m$, which is decoded and returned to the querying representation through
+\begin{equation}
+    \tilde h_i^m=h_i^m+\alpha_m\,g_i^m\odot D_m\!\left(\operatorname{vec}(C_i^m)\right),
+    \qquad
+    g_i^m=\sigma\!\left(G_m(h_i^m)\right),
+\end{equation}
+where $g_i^m$ gates the correction coordinate-wise. The update supplements $h_i^m$ rather than overwriting it. We initialise $\alpha_m$ to $0.10$ and decoder projections to zero, giving $\tilde h_i^m=h_i^m$ at initialisation. Consequently, OSCAR starts as the hard-max baseline and earns any departure from it through learned cross-modal corrections, rather than through a separately initialised fusion network.
+
+The corrected representations are fused through a residual mixture of hard and soft summaries. A score network $s(\cdot)$ assigns one scalar to each available modality, and a masked softmax gives $\pi_i^m$. We then compute
+\begin{equation}
+    z_i^{\mathrm{soft}}=\sum_{m\in\mathcal{M}}\pi_i^m\tilde h_i^m,\qquad
+    z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}\tilde h_i^m,\qquad
+    z_i=z_i^{\mathrm{max}}+\rho\left(z_i^{\mathrm{soft}}-z_i^{\mathrm{max}}\right),
+\end{equation}
+where $\rho\in[0,1]$ is a learned clamped mixing coefficient initialised at zero. The model thus begins with $z_i=z_i^{\mathrm{max}}$ and can use a patient-specific soft summary only after learning supports a deviation from this reference. InterFusion adapters and auxiliary modality heads are trained alone for 30 warm-up epochs; the inherited encoders and survival head are subsequently fine-tuned at a lower learning rate. Model selection uses validation time-dependent concordance, integrated Brier score as a tie-break, and a negative-log-likelihood guard. The output is the fused embedding $z_i$, which carries modality-specific evidence together with learned cross-modal corrections.
+
+\subsection{Survival prediction from the fused embedding}
+\label{sec:survival-prediction}
+
+The fused embedding $z_i$ is the sole input to the prediction stage. This separation prevents the survival head from introducing a second, untracked route for cross-modal interaction. We predict survival over $K=30$ annual intervals rather than a scalar risk ranking. The neural head comprises a 128-unit layer with batch normalisation, ReLU, and dropout ($0.2$), followed by one logit for each interval. For $j=1,\ldots,K$,
+\begin{equation}
+    \ell_i=W_2\operatorname{Dropout}\!\left(\operatorname{ReLU}(\operatorname{BN}(W_1z_i+b_1))\right)+b_2,\qquad
+    q_{ij}=\sigma(\ell_{ij}),\qquad
+    \hat S_i(j)=\prod_{r=1}^{j}q_{ir}.
+\end{equation}
+Here $q_{ij}$ is the probability that patient $i$ survives interval $j$ conditional on reaching its start. The product therefore yields a non-increasing survival curve. Let $s_{ij}=1$ when interval $j$ is credited as survived and $f_{ij}=1$ only for the interval assigned to an observed event; both indicators are zero otherwise. Given follow-up time and event status, the neural head minimises
+\begin{equation}
+    \mathcal{L}_{\mathrm{NLL}}=-\frac{1}{2K}\sum_i\sum_{j=1}^{K}\left[s_{ij}\log q_{ij}+f_{ij}\log(1-q_{ij})\right],\qquad K=30.
+\end{equation}
+An event contributes survival terms through preceding completed intervals and a failure term in its event interval. A censored observation contributes survival information only up to its censoring time. The implementation uses the original paper-compatible midpoint rule to credit a partially observed interval; censoring is therefore not treated as an event.
+
+The neural head provides one parametric map from $z_i$ to a survival curve. To test whether a non-parametric survival map complements this representation without changing the encoders or fusion mechanism, we additionally fit a random survival forest to the frozen 512-dimensional $z_i$. The forest uses 200 trees (maximum depth 6, minimum leaf size 25, square-root feature subsampling, and 70\% bootstrap samples) and returns a curve on the same annual grid. The two estimates can then be blended:
+\begin{equation}
+    \hat S_i^{\mathrm{blend}}(j)=w\hat S_i^{\mathrm{neural}}(j)+(1-w)\hat S_i^{\mathrm{RSF}}(j),\qquad w\in\{0,0.05,\ldots,1\}.
+\end{equation}
+The weight $w\in\{0,0.05,\ldots,1\}$ is selected on validation data only. The complete model is $\{x_i^m,a_i^m\}_{m\in\mathcal M}\mapsto z_i\mapsto\{\hat S_i^{\mathrm{neural}},\hat S_i^{\mathrm{RSF}}\}\mapsto\hat S_i^{\mathrm{blend}}$. The test split is not used to choose encoder architecture, interaction variant, forest hyperparameters, or blend weight.
+
+\section{Experimental Setup}
+\label{sec:experiments-setup}
+
+\subsection{Data}
+\label{sec:data}
+
+\subsection{Evaluation Baselines}
+\label{sec:evaluation-baselines}
+
+\subsection{Metrics}
+\label{sec:metrics}
+
+\section{Results}
+\label{sec:results}
+
+\section{Ablation Studies}
+\label{sec:ablation-studies}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+OSCAR combines modality-specific representations of clinical variables, mRNA, miRNA, and CNV for survival prediction under right censoring. The evaluated pipeline uses structured encoders, validation-selected scalar gated fusion, and a blend of neural survival curves with a random survival forest fitted to frozen embeddings. Structured encoders improved prediction over the generic-MLP control in the hard-max ablation. The selected blend improved concordance over its neural head in the fitted-model comparisons, although an advantage over the forest alone was not established. These findings support evaluating representation and prediction stages separately, without establishing general superiority over strong classical models. Matched raw-concatenation experiments with MIMIR imputation provided no clear evidence of improvement; this inconclusive result does not establish equivalence or a general limitation of imputation.
+
+The findings are bounded by a TCGA development split, heterogeneous cancer types, uneven follow-up, and limited training repeats. Patient-bootstrap comparisons condition on fitted models and do not measure training variability. Pooled discrimination also does not establish within-cancer generalization, and treatment-covariate availability at the prediction time remains to be audited. Future work should evaluate independent splits, isolate the contribution of biological priors, and validate temporally defined predictors in external cohorts before clinical or mechanistic interpretation.
+
+\clearpage
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Appendices}
+\label{sec:appendices}
+
+\subsection{Input data dictionary}
+\label{app:data-dictionary}
+
+Table~\ref{tab:data-dictionary} records the input semantics and representation used by the pipeline. Feature selection, imputation, scaling, and category encoding are fitted on the training partition only.
+
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}@{}}
+\caption{Input data dictionary for the OSCAR cohort.}\label{tab:data-dictionary}\\
+\toprule
+\textbf{Input} & \textbf{What one feature represents} & \textbf{Source-scale values} & \textbf{Prepared representation} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Input} & \textbf{What one feature represents} & \textbf{Source-scale values} & \textbf{Prepared representation} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Clinical & A patient or disease-record field, such as project identifier, tumour stage, age at diagnosis, sex, race, prior malignancy, or treatment indicator. & Categorical labels, plus age as a numeric value. & Nine categorical fields use learned embeddings; age is imputed and scaled from training data. \\
+
+mRNA & The expression abundance of one gene, indexed by an Ensembl gene identifier. & Non-negative FPKM-UQ expression value per gene. & 1,000 genes selected by training-set variance; missing values are imputed and features standardised using training data. \\
+
+miRNA & The abundance of one mature miRNA, for example \texttt{hsa-let-7a-1} or \texttt{hsa-let-7b}. & Read count and reads per million mapped miRNA (RPM). & 1,881 miRNA features; missing values are imputed and features standardised using training data. \\
+
+CNV & The copy-number state of one gene, with genomic location retained for structure-aware processing. & Gene-level state: $-1$ (loss), $0$ (neutral), or $+1$ (gain). & 2,000 gene-level CNV features represented as categorical states before the CNV encoder. \\
+
+Survival label & Patient follow-up after diagnosis and whether death was observed. & Follow-up time in years and binary event indicator. & Used only by the censoring-aware survival objective and evaluation; never passed to an encoder. \\
+
+Availability mask & Whether a molecular assay is observed for a patient. & Binary present/absent indicator for each molecular modality. & Directs the missing-modality path; absence is not encoded as a molecular zero. \\
+\end{longtable}
+\normalsize
+
+\end{document}
