@@ -23,3 +23,23 @@ __pycache__/
 /oscar-survival-demo/
 /site-artifacts/
 /report/tmp/
+
+# Reproducible LaTeX build products; keep both source files and reviewed PDFs
+/report/*.aux
+/report/*.bbl
+/report/*.blg
+/report/*.lof
+/report/*.log
+/report/*.lot
+/report/*.out
+/report/*.toc
+/report/*.fls
+/report/*.fdb_latexmk
+/report/*.synctex.gz
+
+# Generated diagnostics and previews
+/report/paper_text_check.txt
+/report/slop_after.json
+/report/slop_after_background.json
+/report/eda_contact.png
+/report/preview_title.png
