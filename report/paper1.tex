@@ -458,68 +458,6 @@ OSCAR asks a narrower question: does a constrained interaction block improve fou
 
 The proposed cross-modal interaction block exchanges information among clinical, mRNA, miRNA, and CNV embeddings before max fusion. Availability masks distinguish an unobserved assay from an observed vector whose values happen to be near zero. Modality contribution is assessed through ablation and fusion attribution, not by treating attention weights as causal or biological importance. This distinction is essential because correlated genes can divide attribution and predictive association can reflect cancer type, stage, treatment, or batch structure.
 
-\section{Background and Preliminaries}
-\label{sec:preliminaries}
-
-\subsection{Survival Setting and Notation}
-
-Survival prediction models the time to an event while retaining information from incomplete follow-up. Let $T$ denote time from the prediction origin to death and $C$ the censoring time. The observed record is
-\begin{equation}
-    Y=\min(T,C),\qquad \delta=\mathbb{I}(T\leq C).
-\end{equation}
-An event record ($\delta=1$) specifies a death time; a right-censored record ($\delta=0$) establishes survival through the last observation without specifying when death occurs. Treating both records as exact event times would change the learning target. Given available covariates $\mathbf{x}$, including assay-availability indicators where used, the target is the conditional survival function $S(t\mid\mathbf{x})=P(T>t\mid\mathbf{x})$. Under conditionally independent censoring, $T\perp C\mid\mathbf{x}$, and a censoring mechanism whose parameters are distinct from those of the event-time model, the contribution to the event-time likelihood is
-\begin{equation}
-    L_i=f(y_i\mid\mathbf{x}_i)^{\delta_i}
-        S(y_i\mid\mathbf{x}_i)^{1-\delta_i},
-\end{equation}
-where $f$ is the conditional event-time density and factors involving only the censoring distribution have been omitted. This assumption makes censoring non-informative for event-time inference after conditioning; recording a censoring indicator alone does not establish it. A discrete-time analogue uses conditional interval probabilities to accommodate both events and censored follow-up \citep{gensheimer2019}.
-
-For a continuous event-time distribution, the corresponding hazard is
-\begin{equation}
-    h(t\mid\mathbf{x})=\lim_{\Delta t\downarrow0}
-    \frac{P(t\leq T<t+\Delta t\mid T\geq t,\mathbf{x})}{\Delta t},
-    \qquad
-    S(t\mid\mathbf{x})=\exp\!\left[-\int_0^t h(u\mid\mathbf{x})\,du\right].
-\end{equation}
-The hazard is an instantaneous event rate conditional on survival, not a probability. A scalar risk score orders patients according to a model's convention; it is not itself a survival probability. Consequently, discrimination of patient outcomes and accuracy of time-specific probabilities concern different properties of a predictor.
-
-\subsection{Classical Survival Models}
-
-Kaplan--Meier estimation constructs a group-level survival curve by multiplying the proportions surviving successive observed event times, with right-censored patients removed from later risk sets \citep{kaplan1958}. It provides a descriptive reference rather than a covariate-dependent individual prediction. The Cox proportional-hazards model introduces covariates through
-\begin{equation}
-    h(t\mid\mathbf{x})=h_0(t)\exp\{\eta(\mathbf{x})\},
-    \qquad \eta(\mathbf{x})=\boldsymbol{\beta}^{\top}\mathbf{x},
-\end{equation}
-where $h_0(t)$ is an unspecified baseline hazard \citep{cox1972}. For fixed covariates, the hazard ratio between two patients is constant over time. Estimating a survival curve requires the baseline cumulative hazard as well as the risk score. Elastic-Net Cox adds combined $L_1$ and $L_2$ penalties to regularize the coefficients, particularly when molecular features are numerous or correlated \citep{simon2011}.
-
-Random survival forests aggregate survival trees fitted to bootstrap samples, using random feature subsets to construct splits and terminal-node event histories to estimate survival quantities \citep{ishwaran2008}. They can represent nonlinear covariate effects and interactions without imposing proportional hazards. Gradient boosting survival analysis instead builds an additive predictor from successive weak learners. Its assumptions depend on the objective: with a Cox partial-likelihood loss, a nonlinear boosted risk function still enters a proportional-hazards model. Nonlinearity therefore does not by itself remove the proportional-hazards assumption. These model families offer distinct reference points for evaluating a learned representation or a survival prediction stage.
-
-\subsection{Structure-aware Representation Learning}
-
-Representation learning introduces assumptions about how input variables should interact. In a feature graph, nodes represent measured entities and edges specify relations along which information can propagate. Graph convolutional networks aggregate transformed neighbouring features using normalised graph propagation \citep{kipf2017gcn}. Graph attention networks instead learn attention weights over the permitted neighbourhood, allowing different neighbours to contribute differently \citep{velickovic2018gat}. For molecular inputs, interaction edges and gene--pathway memberships can therefore organize local aggregation and subsequent pooling. Figure~\ref{fig:bg_graph_hierarchy} illustrates this general principle at several biological scales. Such relations constrain the representation; they do not establish that an inferred association is causal or that a supplied graph is complete.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.90\linewidth]{figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg}
-    \caption{An example of multi-scale structure-aware learning. Protein--protein interactions, gene--pathway maps, and pathway hierarchies define linked graphs for message passing and pooling. The illustration is reproduced from Cell Decoder \citep{zhu2025celldecoder}; it illustrates a structural-prior principle rather than the exact OSCAR architecture.}
-    \label{fig:bg_graph_hierarchy}
-\end{figure}
-
-Attention provides a complementary mechanism for combining information across inputs. Tokens are mapped to queries, keys, and values; query--key compatibility determines the weighted value summaries received by each query \citep{vaswani2017attention}. Self-attention uses a common token set for these roles, whereas cross-attention allows queries and key--value pairs to come from different sets. Figure~\ref{fig:bg_transformer} shows the general processing sequence. FT-Transformer applies this idea to heterogeneous tabular fields by representing numerical and categorical features as tokens before modelling their interactions \citep{gorishniy2021ft}. This formulation motivates field-level clinical encoding, without implying that attention universally outperforms other tabular models.
-
-The token organization also determines the cost and scope of attention. Full self-attention forms pairwise interactions across the input set. Perceiver instead uses a smaller learned latent array to query the inputs and performs subsequent processing in latent space \citep{jaegle2021perceiver}. This offers a mechanism for summarizing a large molecular panel when no feature graph is supplied. Genomic grouping provides another design option: chromosome identity and position can organize CNV features before attention operates on chromosome summaries. These alternatives motivate different encoders for clinical fields, mRNA networks, miRNA panels, and ordered CNV measurements; their predictive value remains an empirical question.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.94\linewidth]{figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg}
-    \caption{A schematic Transformer data flow. Input features are embedded as tokens, mixed through query--key--value attention, and passed through feed-forward and normalisation layers. The C-index objective shown in this generic diagram is not OSCAR's neural training loss, which uses a discrete-time censoring-aware likelihood.}
-    \label{fig:bg_transformer}
-\end{figure}
-
-\subsection{Multimodal Fusion and Missingness}
-
-Multimodal learning combines patient-level representations while retaining modality-specific processing through separate encoders. Let $\phi_m$ encode modality $m$ into a shared-dimensional representation, with an availability indicator determining whether that modality participates in fusion. This indicator distinguishes an unmeasured assay from an observed profile whose values happen to be zero. Element-wise max fusion selects the largest available value at each coordinate; MultiSurv combines dedicated modality submodels with this operator and a discrete-time survival output \citep{valesilva2021}. A gated sum assigns learned weights to available representations, whereas cross-modal attention allows their contents to be updated using other modalities before aggregation. Adaptive weighting therefore need not update modality representations, and neither attention nor fusion weights alone establish biological importance. To attribute a performance difference to fusion, comparisons must control the inputs, encoders, patient split, preprocessing, survival target, and evaluation protocol. Modality ablation addresses the separate question of whether an input contributes predictive information under those conditions. Together, these comparisons distinguish the contribution of an input from the effect of how representations are combined.
-
 \section{Problem Formulation}
 \label{sec:problem-formulation}
 
@@ -532,6 +470,86 @@ We formulate the task in discrete time with 30 annual intervals, $j=1,\ldots,30$
 Here $1-q_{ij}$ is the corresponding conditional event probability. Values of $\hat q_{ij}$ in $[0,1]$ ensure a non-increasing survival curve. An observed event contributes survival terms for earlier intervals and an event term for its assigned interval; a censored observation contributes only survival information credited through follow-up. Interval-boundary conventions determine how partially observed intervals enter the discrete likelihood \citep{gensheimer2019}. The output grid specifies prediction times, but does not guarantee adequate follow-up support at every horizon.
 
 Training minimises a discrete-time negative log-likelihood derived from the censoring-aware likelihood in Section~\ref{sec:preliminaries}. At evaluation time, we assess whether the predicted curves rank patient outcomes correctly and whether their probabilities remain well calibrated over time. This formulation provides a shared prediction target for the baseline and proposed fusion variants; attributing performance differences to fusion additionally requires control of the encoders, training procedures, and evaluation protocol.
+
+\section{Background and Preliminaries}
+\label{sec:preliminaries}
+
+\subsection{Survival Quantities and Censoring}
+
+The prediction task in Section~\ref{sec:problem-formulation} requires both an ordering of patient risk and time-specific survival probabilities. Using the observed follow-up $y_i$, event indicator $\delta_i$, and covariate tuple $\mathbf{x}_i$, the continuous-time event model contributes
+\begin{equation}
+    L_i=f(y_i\mid\mathbf{x}_i)^{\delta_i}
+        S(y_i\mid\mathbf{x}_i)^{1-\delta_i}
+\end{equation}
+to the likelihood. Here $f$ is the event-time density and $S$ is the survival function. This expression omits factors involving only censoring and assumes that event and censoring times are conditionally independent given the modelled covariates, with distinct event and censoring parameters. An observed death contributes a density term, whereas a censored record contributes the probability of surviving through follow-up. Recording censoring status does not itself establish the independence assumption. The discrete-time counterpart expresses these contributions through conditional interval probabilities \citep{gensheimer2019}.
+
+Survival probabilities and hazard rates describe the same event-time distribution from different perspectives. For a continuous distribution,
+\begin{equation}
+    h(t\mid\mathbf{x})=\lim_{\Delta t\downarrow0}
+    \frac{P(t\leq T<t+\Delta t\mid T\geq t,\mathbf{x})}{\Delta t},
+    \qquad
+    S(t\mid\mathbf{x})=\exp\!\left[-\int_0^t h(u\mid\mathbf{x})\,du\right].
+\end{equation}
+The hazard is an instantaneous event rate among patients who have survived to $t$. A scalar risk score can rank patients but is not itself a survival probability; converting a model's score into a curve requires its survival-estimation rule. Discrimination and time-specific probability quality therefore assess different properties of a predictor.
+
+\subsection{Baseline Methods and Input Representations}
+
+A baseline comparison depends on both the survival algorithm and the representation supplied to it. In this study, single-modality inputs contain one clinical or molecular block, while raw concatenation joins the preprocessed blocks before any neural encoder. Thus, ``raw'' does not mean unprocessed TCGA measurements. For the tree baselines, clinical categories and ternary CNV states are one-hot encoded, age remains numerical, and the processed molecular blocks include assay-availability indicators. A third input choice is a frozen 512-dimensional patient embedding from the four-modality MultiSurv or reference InterFusion model. Each downstream tree model is fitted separately to its selected representation, without retraining the encoder. These supervised neural representations differ from the unsupervised dimensionality reduction used for the Cox baseline. Comparing them asks whether a compact learned representation supports prediction, while comparison across single modalities and concatenation asks what information is available to the predictor.
+
+\paragraph{Kaplan--Meier estimation.}
+Kaplan--Meier (KM) estimation provides a group-level survival reference from follow-up times and event indicators \citep{kaplan1958}. At each distinct event time, it multiplies the previous estimate by the fraction of the current risk set that survives that event time. Censored patients contribute while under observation and leave subsequent risk sets without being counted as deaths. Applied to the full cohort or cancer-specific groups, the resulting step function describes observed survival under the relevant independent-censoring assumption. KM supports the exploratory curves and group comparisons in this study, but it does not learn an individual prediction function from the four feature blocks. Its direct interpretation is useful for checking the endpoint and follow-up support. Estimates become less stable when few patients remain at risk, and grouping cannot adjust simultaneously for a large set of clinical and molecular covariates.
+
+\paragraph{Cox proportional-hazards regression.}
+The Cox model relates covariates to a common baseline hazard through a linear log-risk function \citep{cox1972}:
+\begin{equation}
+    h(t\mid\mathbf{x})=h_0(t)\exp\{\boldsymbol{\beta}^{\top}\mathbf{x}\},
+    \qquad
+    \hat S(t\mid\mathbf{x})=
+    \exp\!\left[-\hat H_0(t)\exp\{\hat{\boldsymbol{\beta}}^{\top}\mathbf{x}\}\right].
+\end{equation}
+Partial likelihood compares each observed event with the patients still at risk at that time, allowing censored patients to contribute through their risk-set membership. Estimating the baseline cumulative hazard $H_0$ then converts relative risk into a survival curve. The evaluated Cox input combines one-hot clinical fields and age with 20 principal components from each molecular modality; the component mappings are fitted on training data. This supplies a compact multimodal regression reference without learning a neural representation.
+
+Cox regression offers a simple relationship between the supplied covariates and predicted risk, but that simplicity also limits its flexibility. With fixed covariates, patient hazard ratios are constant over time, and log-risk is linear in the chosen input coordinates. Coefficients for principal components describe those components rather than direct effects of individual genes. Moreover, PCA preserves directions of high input variance without using the survival outcome, so dimensionality reduction can discard low-variance prognostic information. The baseline consequently tests a particular reduced representation as well as a particular survival model.
+
+\paragraph{Elastic-Net Cox regression.}
+Elastic-Net Cox regularises the Cox coefficients with combined $L_1$ and $L_2$ penalties \citep{simon2011}. The $L_1$ component can set coefficients to zero, while the $L_2$ component shrinks them and helps control instability among correlated predictors. The model retains censoring-aware partial-likelihood estimation and obtains survival curves from the fitted risk function and baseline cumulative hazard. In the evaluated pipeline, its input consists of clinical covariates and the 100 highest-variance features from each molecular modality, with screening and standardisation fitted on training data. This provides a regularised linear comparator that retains selected molecular coordinates instead of replacing them with principal components. It is relevant when molecular dimensionality and correlation make unpenalised estimation unstable, but regularisation does not remove the proportional-hazards or linear-log-risk restrictions. Variance screening and shrinkage can also suppress useful signals. The ability to produce sparse coefficients is a property of the method, not evidence that this experiment identified biomarkers.
+
+\paragraph{Random survival forests.}
+A random survival forest (RSF) extends tree ensembles to right-censored outcomes \citep{ishwaran2008}. Each tree is fitted to a bootstrap sample, and candidate splits consider a random subset of features. Survival-based splitting separates patients with different event histories rather than treating their observed follow-up times as ordinary regression targets. Within a terminal node, the observed events and risk sets determine survival and cumulative-hazard estimates; averaging across trees yields ensemble predictions. A new patient follows the learned splits to a terminal node in each tree, so the forest supplies a survival curve as well as a derived risk summary. This construction can represent nonlinear covariate effects and interactions without imposing proportional hazards.
+
+RSF is fitted to each of the four single-modality inputs, their preprocessed concatenation, and the two frozen neural embeddings described above. These choices make it a comparator for both input integration and the map from a learned representation to survival. Bootstrap aggregation reduces dependence on an individual tree, but informative splits still depend on the supplied features. High-dimensional noisy blocks can make useful split variables harder to find, and small terminal-node risk sets can make survival estimates unstable. Tree depth, feature subsampling, and minimum node support therefore regulate flexibility. An embedding-based RSF also inherits information retained or discarded by its encoder; fitting a forest cannot recover features absent from that representation. These baseline uses are distinct from the prediction-stage forest and curve blend specified for OSCAR in Section~\ref{sec:survival-prediction}.
+
+\paragraph{Gradient Boosting Survival Analysis.}
+Gradient Boosting Survival Analysis (GBSA) constructs an additive predictor by fitting trees sequentially \citep{chen2013}. Each new tree is fitted to a gradient-based signal from the current survival predictor and contributes a scaled update. Whereas RSF aggregates trees grown from bootstrap samples, boosting makes later learners depend on the current ensemble. This permits a sequence of relatively small trees to express nonlinear effects and feature interactions. Survival fitting uses both follow-up and event status, preserving the distinction between a death and a censored observation. The fitted implementation supplies risk scores and survival predictions for the common prediction task.
+
+GBSA uses the same seven representation groups as RSF: four individual modalities, preprocessed concatenation, and frozen MultiSurv and reference InterFusion embeddings. It therefore provides a second tree-based test of whether predictive information is accessible in the original feature blocks or concentrated in a learned patient representation. The sequential updates can refine patterns missed by earlier trees, but their flexibility depends jointly on tree depth, learning rate, and the number of boosting steps. Excessive fitting can follow noise, while insufficient capacity can miss useful interactions. As with RSF, changing from concatenated features to an embedding changes what the model can use; a difference between those inputs is not by itself evidence for a fusion operator independently of encoder training.
+
+\paragraph{Four-modality MultiSurv.}
+The MultiSurv reference provides a neural baseline with separate modality encoders, element-wise max fusion, and a discrete-time survival head \citep{valesilva2021}. The four-modality implementation used here embeds clinical categorical fields together with numerical age, processes mRNA and miRNA with multilayer perceptrons, and uses categorical embeddings for CNV states. Each branch produces a 512-dimensional representation. Element-wise max selects one value per coordinate across the modality representations, yielding a patient vector for the survival head. Its 30 outputs are conditional interval survival probabilities; their cumulative product gives the annual survival curve. The censoring-aware discrete likelihood credits observed survival and includes an event term only when a death is recorded, as introduced in Section~\ref{sec:problem-formulation}.
+
+This reference tests whether modality-specific compression followed by simple late fusion is sufficient for the four-input task. Separate encoders accommodate heterogeneous feature types, and the common representation size makes fusion compact. However, max aggregation does not update a modality representation using the contents of another modality before combining them, and contributions that do not attain the maximum at a coordinate are not directly retained there. These are architectural properties rather than evidence that a more complex fusion rule must perform better. The four-modality MultiSurv reference follows the relevant submodel design of MultiSurv; it is distinct from the generic-MLP hard-max control used in the encoder ablation and from the reference InterFusion variant.
+
+\subsection{Graph, Attention, and Fusion Concepts}
+
+Graph representations encode a prior about which features can exchange information. Graph convolution aggregates transformed neighbouring features through normalised propagation \citep{kipf2017gcn}, while graph attention learns different weights for neighbours permitted by the supplied graph \citep{velickovic2018gat}. Pooling can then combine node states into larger biological units, such as pathways. Figure~\ref{fig:bg_graph_hierarchy} illustrates this structural principle. The graph constrains the representation, but neither an edge nor a learned weight establishes causality, and incomplete or inappropriate relations can limit the representation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\linewidth]{figure/background/2aOboR8jx2PHcldT8LKxDiFFGBGnk7zvbAwJCKjw.jpg}
+    \caption{An example of multi-scale structure-aware learning. Protein--protein interactions, gene--pathway maps, and pathway hierarchies define linked graphs for message passing and pooling. The illustration is reproduced from Cell Decoder \citep{zhu2025celldecoder}; it illustrates a structural-prior principle rather than the exact OSCAR architecture.}
+    \label{fig:bg_graph_hierarchy}
+\end{figure}
+
+Attention combines token information through query--key compatibility and weighted value summaries \citep{vaswani2017attention}. Self-attention uses the same token set for queries, keys, and values; cross-attention permits different sets. This distinction separates interaction within an input from exchange between representations. Tabular models can tokenize numerical and categorical fields \citep{gorishniy2021ft}, while a smaller learned latent array can summarize a large input before further processing \citep{jaegle2021perceiver}. Figure~\ref{fig:bg_transformer} shows the generic attention data flow. The particular encoders and interaction operators used in this study are specified in Methodology.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\linewidth]{figure/background/2aOboR8jzOg9zVh5kQ8VK7wgCLUFLDl7iBR6fgK8.jpg}
+    \caption{A schematic Transformer data flow. Input features are embedded as tokens, mixed through query--key--value attention, and passed through feed-forward and normalisation layers. The C-index objective shown in this generic diagram is not OSCAR's neural training loss, which uses a discrete-time censoring-aware likelihood.}
+    \label{fig:bg_transformer}
+\end{figure}
+
+Fusion and availability handling determine which representations contribute to a patient prediction. Concatenation retains separate coordinates, max fusion selects coordinate-wise values, and a gated sum assigns learned weights to representations. Cross-modal attention additionally allows one representation to be updated using another before aggregation. These operations answer different modelling questions, and their weights alone do not establish biological importance. An availability indicator distinguishes an unmeasured assay from an observed near-zero profile, but its use must be specified by each model. Comparisons intended to isolate fusion must also hold inputs, encoders, preprocessing, patient split, survival target, and evaluation protocol fixed; modality ablation asks the separate question of what predictive information an input contributes.
 
 \section{Datasets and Exploratory Analysis}
 \label{sec:datasets}
@@ -759,7 +777,7 @@ The weight $w\in\{0,0.05,\ldots,1\}$ is selected on validation data only. The co
 \section{Conclusion}
 \label{sec:conclusion}
 
-OSCAR combines modality-specific representations of clinical variables, mRNA, miRNA, and CNV for survival prediction under right censoring. The evaluated pipeline uses structured encoders, validation-selected scalar gated fusion, and a blend of neural survival curves with a random survival forest fitted to frozen embeddings. Structured encoders improved prediction over the generic-MLP control in the hard-max ablation. The selected blend improved concordance over its neural head in the fitted-model comparisons, although an advantage over the forest alone was not established. These findings support evaluating representation and prediction stages separately, without establishing general superiority over strong classical models. Matched raw-concatenation experiments with MIMIR imputation provided no clear evidence of improvement; this inconclusive result does not establish equivalence or a general limitation of imputation.
+The proposed OSCAR architecture uses modality-specific structured encoders for clinical variables, mRNA, miRNA, and CNV to predict survival under right censoring. InterFusion exchanges cross-modal information through attention and gated residual corrections, followed by a residual mixture of max and soft fusion. A neural head produces survival curves, which can optionally be blended with curves from a random survival forest fitted to the frozen patient embeddings. Component-level evaluations considered encoder and prediction-stage choices separately. Structured encoders improved prediction over the generic-MLP control in the hard-max ablation. The selected blend improved concordance over its neural head in the fitted-model comparisons, although an advantage over the forest alone was not established. These findings support evaluating representation and prediction stages separately, without establishing general superiority over strong classical models. Matched raw-concatenation experiments with MIMIR imputation provided no clear evidence of improvement; this inconclusive result does not establish equivalence or a general limitation of imputation.
 
 The findings are bounded by a TCGA development split, heterogeneous cancer types, uneven follow-up, and limited training repeats. Patient-bootstrap comparisons condition on fitted models and do not measure training variability. Pooled discrimination also does not establish within-cancer generalization, and treatment-covariate availability at the prediction time remains to be audited. Future work should evaluate independent splits, isolate the contribution of biological priors, and validate temporally defined predictors in external cohorts before clinical or mechanistic interpretation.
 
