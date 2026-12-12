@@ -1,9 +1,0 @@
-fastapi
-uvicorn[standard]
-python-multipart
-torch
-torch-geometric
-scikit-survival
-joblib
-pandas
-pyarrow

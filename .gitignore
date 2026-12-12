@@ -2,19 +2,31 @@
 /raw/
 /preprocessed/
 /baseline_clinical/
-/multisurv_ready/Clinical/
+/data/reference/clinical_snapshot/Clinical/
+/data/raw/
+/data/processed/
+/data/cache/
+/artifacts/
+/tmp/
+/mosaic_encoder_ablation/
+/.mosaic_embedded/
 
 # Large local archive; retrieve or rebuild data instead
-/src/MultiSurv-TCGA-Raw.zip
+/MultiSurv-TCGA-Raw.zip
 
 # Python and notebook runtime artifacts
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.DS_Store
+.venv/
+.pytest_cache/
+*.egg-info/
+/build/
+/dist/
 
 # Training outputs and local tooling caches
-/multisurv/.training_logs/
-/tools/__pycache__/
+/vendor/multisurv/.training_logs/
 
 # Local inference artifacts and published-site checkout (not source code for this repository)
 /introdl-processed-comparable-tcga.zip
@@ -36,6 +48,7 @@ __pycache__/
 /report/*.fls
 /report/*.fdb_latexmk
 /report/*.synctex.gz
+/report/*.xdv
 
 # Generated diagnostics and previews
 /report/paper_text_check.txt

@@ -27,4 +27,4 @@ Báo cáo dùng chung `references.bib`, `figure/` và `figures/`. Nhánh XeTeX/T
 
 Các file phụ LaTeX, log, preview và dữ liệu kiểm tra tạm đã được loại khỏi version control; chúng có thể tạo lại khi build. Nguồn notebook, bảng kết quả và hình gốc vẫn được giữ. Các skill và ghi chú làm việc riêng được giữ local, không nằm trong PR.
 
-Đây là báo cáo đang tiếp tục hoàn thiện; các phần Results và Ablation Studies vẫn chờ bổ sung nội dung thực nghiệm.
+Báo cáo dùng kết quả đã lưu trong [notebook chính](../notebooks/oscar_official.ipynb). Các thí nghiệm encoder, fusion và imputation được trình bày theo giao thức riêng. Bảng `model_metrics_pooled_comparison.csv` ghi nguồn, giao thức và loại thống kê cho từng dòng. Chạy `python scripts/build_results.py` từ thư mục gốc của repo để tạo lại bảng (cần pandas và lxml).
