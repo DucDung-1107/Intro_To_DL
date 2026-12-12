@@ -402,7 +402,7 @@ XAI & Explainable artificial intelligence \\
 % MAIN REPORT
 % ==================================================
 \begin{abstract}
-Accurate cancer-survival prediction requires models that combine clinical variables with molecular measurements while accounting for right censoring, unavailable assays, and biological heterogeneity across tumour types. OSCAR (Omics-based Survival Classification and Risk Prediction) predicts overall survival from four patient-aligned TCGA modalities: clinical variables, mRNA expression, miRNA expression, and copy-number variation. Each modality is encoded separately; a cross-modal interaction block exchanges information among the resulting representations before max fusion. A discrete-time survival head then produces a 30-year survival curve. The study compares clinical and classical survival models, four-modality late fusion, and interaction-aware fusion under the same patient split, preprocessing boundary, prediction horizon, and censoring-aware objective. Evaluation covers discrimination, probability quality, modality ablation, and robustness to missing assays.
+OSCAR (Omics-based Survival Classification and Risk Prediction) predicts overall survival from clinical variables, mRNA expression, miRNA expression, and copy-number variation in 11,081 patients from 33 TCGA cancer types. Four modality-specific encoders feed a masked scalar gate that learns patient-specific fusion weights. A discrete-time neural head and a random survival forest fitted on the fused embedding predict survival on a 30-year grid. Validation determines the fusion rule and the weight used to blend the two curves. On 1,092 test patients with 354 observed deaths, the blend obtained mean time-dependent concordance of 0.8119 over three training seeds, compared with 0.8074 for the neural head and 0.8117 for the forest on the same embeddings. In the separate hard-max encoder ablation, replacing all four MLPs increased mean concordance from 0.7422 to 0.7959. Elastic Net Cox remained competitive, with concordance of 0.7999 and lower integrated prediction errors than the blend on the reported split.
 \end{abstract}
 \clearpage
 
@@ -417,14 +417,14 @@ The Cancer Genome Atlas (TCGA) is a useful testbed because it links clinical des
 
 Classical survival models remain valuable reference points. Cox models and their penalised variants are useful when a proportional-hazards or approximately linear risk structure is adequate, whereas random survival forests and survival boosting can represent non-linearities and interactions \citep{cox1972,simon2011,ishwaran2008,chen2013}. Deep survival models learn representations directly from high-dimensional inputs \citep{katzman2018}. Prior multimodal survival work has combined modality-specific encoders with discrete-time prediction and missing-modality handling \citep{valesilva2021}.
 
-The central problem addressed by this work is the gap between independent late fusion and unrestricted early fusion. A max-fusion baseline is compact and modular, but it does not explicitly allow a clinical representation to change how a molecular signal is interpreted. Raw concatenation can learn such interactions, but it increases dimensionality and may amplify modality imbalance, missingness, and overfitting. OSCAR tests a middle ground: modality-specific encoders exchange information in a constrained interaction block, followed by a controlled fusion operation and the same censoring-aware survival objective.
+The central question is how much modality-specific encoding, fusion, and the survival head each contribute to prediction. We first replace encoders under a fixed hard-max rule. We then compare masked hard max, gated late fusion, and tokenized cross-modal interaction using the selected encoder set. The final stage compares a neural head and a random survival forest on the same fused embedding.
 
 OSCAR focuses on four non-image modalities: clinical variables, mRNA, miRNA, and CNV. Whole-slide images and DNA methylation are outside the primary scope because the study is intended to isolate structured clinical and omics fusion. The output is a vector of conditional survival probabilities over 30 annual intervals, multiplied cumulatively to obtain a 30-year survival curve. The design is modular so that encoder choice, interaction, and late-fusion rule can be changed separately.
 
 The contributions are:
 \begin{enumerate}[leftmargin=*]
     \item OSCAR, a reproducible four-modality framework for TCGA overall-survival prediction.
-    \item A controlled comparison between classical survival models, four-modality max fusion, and cross-modal interaction variants under the same patient split, prediction horizon, and censoring-aware objective.
+    \item A staged comparison of encoders, fusion rules, and survival heads on a fixed patient split, with classical survival models and representation-based tree models as references.
     \item An evaluation protocol that reports discrimination and probability quality, rather than treating a single C-index as sufficient evidence.
     \item Modality ablations and attribution analyses that test whether the model uses complementary evidence or relies on a single clinical or molecular shortcut.
 \end{enumerate}
@@ -454,9 +454,7 @@ Fusion determines what information can interact and what information is discarde
 
 Graph-based multi-omics methods provide a second route to structure. MOGONET uses graph convolution and cross-view information for multi-omics patient classification and biomarker identification \citep{wang2021mogonet}. Such methods are promising when the graph reflects a defensible biological or patient-similarity relation, but a graph encoder is not automatically appropriate for censored survival data. Its performance depends on graph construction, and classification improvements do not establish survival benefit.
 
-OSCAR asks a narrower question: does a constrained interaction block improve four-modality late fusion when the cohort, split, preprocessing, survival target, and evaluation are fixed? The comparison holds max fusion as an explicit control, introduces interaction only after modality-specific encoding, and reports both predictive quality and dependence on each modality. This design separates the effect of interaction from changes in data processing or prediction target.
-
-The proposed cross-modal interaction block exchanges information among clinical, mRNA, miRNA, and CNV embeddings before max fusion. Availability masks distinguish an unobserved assay from an observed vector whose values happen to be near zero. Modality contribution is assessed through ablation and fusion attribution, not by treating attention weights as causal or biological importance. This distinction is essential because correlated genes can divide attribution and predictive association can reflect cancer type, stage, treatment, or batch structure.
+OSCAR first evaluates modality-specific encoders under a fixed max-fusion control. It then compares scalar gating, gated residual fusion, and an explicit cross-attention variant on the selected encoders. Availability masks specify which assays enter fusion. The modality audits describe the fitted models' sensitivity to removing each representation. Clinical and molecular associations can reflect cancer type, stage, treatment, or acquisition patterns.
 
 \section{Background and Preliminaries}
 \label{sec:preliminaries}
@@ -627,12 +625,27 @@ Finally, Figure~\ref{fig:eda_omics} compares the patient geometry of the three p
 \section{Methodology}
 \label{sec:methodology}
 
-For patient $i$, OSCAR receives a partially observed set of modalities $\{(x_i^m,a_i^m):m\in\mathcal M\}$, where $\mathcal M=\{\mathrm{clinical},\mathrm{mRNA},\mathrm{miRNA},\mathrm{CNV}\}$ and $a_i^m$ denotes availability. The task is to estimate an individual right-censored survival curve from measurements that differ in scale, topology, and missingness. OSCAR is built around one design question: how can modalities exchange prognostic context without first forcing their raw variables into a common representation? Its answer is a residual interaction architecture. Each modality is first encoded with an inductive bias matched to its measurement process; only the resulting patient-level representations interact. Cross-modal updates are then added to, rather than substituted for, a late-fusion reference. This construction makes the role of interaction explicit and experimentally testable while preserving the same inputs and survival target. Figure~\ref{fig:method_overview} summarises the pipeline.
+For patient $i$, OSCAR receives a partially observed set of modalities $\{(x_i^m,a_i^m):m\in\mathcal M\}$, where $\mathcal M=\{\mathrm{clinical},\mathrm{mRNA},\mathrm{miRNA},\mathrm{CNV}\}$ and $a_i^m$ denotes availability. A modality-specific encoder maps each observed input to a 512-dimensional vector. The selected fusion rule uses a masked scalar gate to combine these vectors. The neural head and forest then map the fused vector to survival curves, which can be combined using a validation-selected weight. Figure~\ref{fig:method_overview} summarises the evaluated pipeline.
 
 \begin{figure}[H]
     \centering
-    \makebox[\linewidth][c]{\includegraphics[width=1.18\linewidth]{figures/overview_method_illustration_cropped.pdf}}
-    \caption{Overview of OSCAR. Clinical, miRNA, mRNA, and CNV inputs are first represented by modality-specific encoders. InterFusion then exchanges context across these representations and produces a fused patient embedding, which is mapped to discrete-time survival curves by a neural head and, optionally, a random survival forest.}
+    \begin{tikzpicture}[
+        node distance=5mm and 10mm,
+        block/.style={draw=VinBlue, rounded corners=2pt, align=center, inner sep=6pt, font=\small},
+        flow/.style={-{Latex[length=2mm]}, draw=VinBlue}]
+        \node[block] (enc) {Four modality-specific encoders\\Observed embeddings and availability mask};
+        \node[block, below=of enc] (gate) {Masked scalar gating\\Fused embedding $z_i$};
+        \node[block, below=8mm of gate, xshift=-31mm] (neural) {Discrete-time neural head\\$\widehat S_i^{\mathrm{neural}}$};
+        \node[block, below=8mm of gate, xshift=31mm] (rsf) {Random survival forest\\$\widehat S_i^{\mathrm{RSF}}$};
+        \coordinate (headmid) at ($(neural.south)!0.5!(rsf.south)$);
+        \node[block, below=8mm of headmid] (blend) {Validation-weighted blend\\$\widehat S_i^{\mathrm{blend}}$};
+        \draw[flow] (enc) -- (gate);
+        \draw[flow] (gate) -- (neural);
+        \draw[flow] (gate) -- (rsf);
+        \draw[flow] (neural) -- (blend);
+        \draw[flow] (rsf) -- (blend);
+    \end{tikzpicture}
+    \caption{OSCAR as evaluated in the official run. The forest is fitted to frozen train embeddings from the selected gated backbone. The blend weight is chosen on validation separately for each seed.}
     \label{fig:method_overview}
 \end{figure}
 
@@ -682,40 +695,25 @@ CNV data require a third geometry. The measurement is a discrete copy state at a
 \begin{equation}
     u_{ig}=E_{\mathrm{state}}(x_{ig})+E_{\mathrm{gene}}(g)+E_{\mathrm{chr}}(c_g)+\psi(\tilde p_g).
 \end{equation}
-We first group gene tokens by chromosome and pool each group into a location-aware chromosome summary. This regional compression turns thousands of locus tokens into a short sequence of chromosome summaries; it preserves a coordinated amplification or deletion within one chromosome before global modelling. A two-layer, four-head Transformer then models relations among those summaries and a classification token, which is projected to $h_i^{\mathrm{CNV}}$. This separates regional CNV patterns from cross-chromosome configurations and limits global attention to chromosome-level states instead of all $2{,}000^2$ gene pairs. The four branches now meet at the same patient-level space, where cross-modal interaction is introduced in Section~\ref{sec:interfusion}.
+We first group gene tokens by chromosome and pool each group into a location-aware chromosome summary. This regional compression turns thousands of locus tokens into a short sequence of chromosome summaries. It preserves coordinated amplification or deletion patterns within a chromosome before global modelling. A two-layer, four-head Transformer then models relations among those summaries and a classification token, which is projected to $h_i^{\mathrm{CNV}}$. The four branches provide vectors of the same width to the masked gate in Section~\ref{sec:interfusion}.
 
 For one locus, the state embedding distinguishes loss, neutral, and gain, while the gene, chromosome, and position embeddings distinguish where that state occurs. Tokens are grouped only with loci from the same chromosome during regional pooling, yielding one $64$-dimensional summary per observed chromosome. The subsequent Transformer receives this short sequence plus a classification token and can then learn, for example, whether an alteration pattern on one chromosome is informative jointly with a pattern on another. The state, gene, chromosome, position, Transformer, and final projection parameters are trainable; chromosome membership and genomic position are fixed metadata.
 
-\subsection{Controlled cross-modal interaction}
+\subsection{Masked scalar gated fusion}
 \label{sec:interfusion}
 
-The central architectural contribution begins after modality-specific encoding. The encoders provide four shared-dimensional representations, but do not specify how evidence in one modality should modify the use of another. Existing late fusion resolves this by combining representations only at the end. OSCAR instead asks whether the representation of one modality should be revised by the observed state of the others, while retaining a late-fusion path as an explicit reference. We use masked element-wise max fusion as that reference,
+The hard-max reference takes the largest observed activation in each coordinate,
 \begin{equation}
     z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}h_i^m .
 \end{equation}
-This operator selects the largest available value at each coordinate but contains no explicit cross-modal conditioning. InterFusion augments it by allowing each modality to read the other observed modalities before fusion. The residual form is deliberate: cross-modal evidence can correct the use of a modality-specific representation when it is corroborated or contradicted elsewhere, but cannot erase that representation at the outset.
-
-Each $h_i^m\in\mathbb{R}^{512}$ is mapped to $K=8$ tokens of width $d=64$, creating multiple channels for cross-modal exchange. The resulting $T_i^m\in\mathbb{R}^{8\times64}$ is layer-normalised and receives a learned modality-type embedding. Tokens from modality $m$ query tokens from the other observed modalities:
+The selected gate scores each embedding with a shared network $s$, consisting of layer normalisation, a 128-unit linear layer with $\tanh$, and a scalar projection. A softmax over observed modalities assigns one weight per modality for each patient,
 \begin{equation}
-    T_i^m=\operatorname{LayerNorm}\!\left(\operatorname{reshape}(W_mh_i^m+b_m)\right)+e_m,
+    \pi_i^m=\frac{a_i^m\exp s(h_i^m)}
+                {\sum_{m'\in\mathcal M}a_i^{m'}\exp s(h_i^{m'})},
     \qquad
-    C_i^m=\operatorname{MHA}\!\left(T_i^m,\;[T_i^{m'}]_{m'\neq m},\;[T_i^{m'}]_{m'\neq m}\right).
+    z_i=\operatorname{LayerNorm}\!\left(\sum_{m\in\mathcal M}\pi_i^m h_i^m\right).
 \end{equation}
-For example, clinical tokens form the query while the observed mRNA, miRNA, and CNV tokens form the key--value set; the same operation is repeated with each modality as the query. The query excludes tokens from its own modality because self-context has already been modelled by $\phi_m$. Key-padding masks remove unavailable assays from the key--value set. The attention operation has trainable query, key, value, and output projections; its softmax weights are computed from those learned projections for each patient. Four-head attention with dropout $0.05$ produces a context tensor $C_i^m\in\mathbb{R}^{8\times64}$, which is decoded and returned to the querying representation through
-\begin{equation}
-    \tilde h_i^m=h_i^m+g_i^m\odot D_m\!\left(\operatorname{vec}(C_i^m)\right),
-    \qquad
-    g_i^m=\sigma\!\left(G_m(h_i^m)\right),
-\end{equation}
-Here $\operatorname{vec}(C_i^m)\in\mathbb{R}^{512}$ is the flattened cross-modal context and $D_m$ is a trainable decoder that returns a proposed $512$-dimensional correction. The gate network $G_m$ maps the original $h_i^m$ to $512$ logits; the sigmoid therefore yields $g_i^m\in[0,1]^{512}$, which accepts or suppresses the proposed correction independently at each coordinate. The update supplements $h_i^m$ rather than overwriting it. Decoder projections are initialised to zero, giving $\tilde h_i^m=h_i^m$ at initialisation. Consequently, OSCAR starts as the hard-max baseline and earns any departure from it through learned cross-modal corrections, rather than through a separately initialised fusion network. The token projections, attention projections, decoder, and gate are all trained end-to-end through the survival objective.
-
-The corrected representations are fused through a residual mixture of hard and soft summaries. A score network $s(\cdot)$ assigns one scalar to each available modality, and a masked softmax gives $\pi_i^m$. We then compute
-\begin{equation}
-    z_i^{\mathrm{soft}}=\sum_{m\in\mathcal{M}}\pi_i^m\tilde h_i^m,\qquad
-    z_i^{\mathrm{max}}=\max_{m\in\mathcal{M}:a_i^m=1}\tilde h_i^m,\qquad
-    z_i=z_i^{\mathrm{max}}+\rho\left(z_i^{\mathrm{soft}}-z_i^{\mathrm{max}}\right),
-\end{equation}
-where $\rho\in[0,1]$ is a learned clamped mixing coefficient initialised at zero. The model thus begins with $z_i=z_i^{\mathrm{max}}$ and can use a patient-specific soft summary only after learning supports a deviation from this reference. InterFusion adapters and auxiliary modality heads are trained alone for 30 warm-up epochs; the inherited encoders and survival head are subsequently fine-tuned at a lower learning rate. Model selection uses validation time-dependent concordance, integrated Brier score as a tie-break, and a negative-log-likelihood guard. The output is the fused embedding $z_i$, which carries modality-specific evidence together with learned cross-modal corrections.
+Each weight applies across all 512 coordinates. An unavailable assay receives zero weight, and clinical measurements ensure that the denominator is positive. The gated model starts from the matching E5 encoder and neural-head weights and fine-tunes with the new fusion layer. The validation comparison with gated residual and cross-attention variants is reported in Section~\ref{sec:ablation-studies}.
 
 \subsection{Survival prediction from the fused embedding}
 \label{sec:survival-prediction}
@@ -728,9 +726,9 @@ The fused embedding $z_i$ is the sole input to the prediction stage. This separa
 \end{equation}
 Here $q_{ij}$ is the probability that patient $i$ survives interval $j$ conditional on reaching its start. The product therefore yields a non-increasing survival curve. Let $s_{ij}=1$ when interval $j$ is credited as survived and $f_{ij}=1$ only for the interval assigned to an observed event; both indicators are zero otherwise. Given follow-up time and event status, the neural head minimises
 \begin{equation}
-    \mathcal{L}_{\mathrm{NLL}}=-\frac{1}{2K}\sum_i\sum_{j=1}^{K}\left[s_{ij}\log q_{ij}+f_{ij}\log(1-q_{ij})\right],\qquad K=30.
+    \mathcal{L}_{\mathrm{NLL}}=-\frac{1}{2BK}\sum_{i=1}^{B}\sum_{j=1}^{K}\left[s_{ij}\log q_{ij}+f_{ij}\log(1-q_{ij})\right],\qquad K=30,
 \end{equation}
-An event contributes survival terms through preceding completed intervals and a failure term in its event interval. A censored observation contributes survival information only up to its censoring time. The implementation uses the original paper-compatible midpoint rule to credit a partially observed interval; censoring is therefore not treated as an event.
+where $B$ is the batch size. An event contributes survival terms through preceding completed intervals and a failure term in its event interval. The midpoint rule determines which intervals receive survival credit for a censored observation.
 
 The neural head provides one parametric map from $z_i$ to a survival curve. To test whether a non-parametric survival map complements this representation without changing the encoders or fusion mechanism, we additionally fit a random survival forest to the frozen 512-dimensional $z_i$. The forest uses 200 trees (maximum depth 6, minimum leaf size 25, square-root feature subsampling, and 70\% bootstrap samples) and returns a curve on the same annual grid. The two estimates can then be blended:
 \begin{equation}
@@ -744,24 +742,268 @@ The weight $w\in\{0,0.05,\ldots,1\}$ is selected on validation data only. The co
 \subsection{Data}
 \label{sec:data}
 
+The experiments use the project's \href{https://www.kaggle.com/datasets/nguyenducdung1107/introdl-processed-comparable-tcga}{processed TCGA dataset on Kaggle}. The official run reads four modality Parquet tables, \texttt{labels.parquet}, and \texttt{availability.parquet} from the \texttt{full\_dataset} subdirectory of \texttt{multisurv\_paper\_compatible}. The patient identifier aligns the tables and the supplied split. The endpoint is overall survival in years with a death indicator. Availability flags control the masking of absent assays. Time and event enter the loss and evaluation only.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Fixed TCGA patient split used by the official run.}
+    \label{tab:experimental-split}
+    \begin{tabular}{lrrr}
+        \toprule
+        Split & Patients & Deaths & Right-censored \\
+        \midrule
+        Training & 8,880 & 2,850 & 6,030 \\
+        Validation & 1,109 & 398 & 711 \\
+        Test & 1,092 & 354 & 738 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The input dimensions are 10 clinical fields, 1,000 mRNA features, 1,881 miRNA features, and 2,000 CNV genes. The official notebook consumes the prepared panels in their supplied feature order. It converts the clinical category identifiers to zero-based indices for the FT-Transformer and uses the three processed CNV codes $\{0,1,2\}$. The mRNA encoder aligns STRING edges with confidence scores of at least 700 and Reactome pathway memberships to the expression panel. GENCODE v36 provides gene coordinates for CNV, with v22 as fallback for legacy identifiers. The baselines that fit additional imputers, feature selectors, scalers, or PCA use the training partition for those fits.
+
 \subsection{Evaluation Baselines}
 \label{sec:evaluation-baselines}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Classical survival.} Kaplan--Meier describes group-level survival. Cox PH predicts individual survival from clinical covariates and up to 20 training-fitted principal components per omics modality. Elastic Net Cox uses clinical covariates and up to 100 high-variance features per omics modality with an L1/L2 penalty. Its penalty is selected by validation Ctd.
+    \item \textbf{Neural MultiSurv references.} The paper-faithful four-modality model uses categorical embeddings where appropriate, modality-specific feed-forward encoders, element-wise max fusion, and a discrete-time survival head. The independent InterFusion v5 run compares its own max-fusion control with a baseline-initialised version and an independently trained two-stage version. The encoder ablation has a separate generic-MLP control (E0).
+    \item \textbf{Tree references.} Random survival forests (RSF) and gradient boosting survival analysis (GBSA) are evaluated on each of the four input blocks separately, their concatenation, and frozen 512-dimensional embeddings from MultiSurv and fine-tuned InterFusion. The reference run uses standard missing-value handling. The separate v4.2 run uses train-fitted MIMIR inference on missing assay blocks wherever an observed omics source is available.
+    \item \textbf{OSCAR head comparison.} The selected gated backbone supplies the neural curve and a frozen representation for the forest. Evaluation compares the neural head, the forest on that representation, and their validation-selected blend. Encoder, fusion and imputation scenarios appear in Section~\ref{sec:ablation-studies}.
+\end{itemize}
+
+\paragraph{Training and selection.}
+The official neural run uses seeds 42, 43, and 44. E0--E4 train with learning rate $10^{-4}$ for up to 250 epochs and early-stopping patience of 30. Batch sizes range from 32 to 128 across encoder configurations. The mean matched validation NLL difference against E0 determines which advanced encoders enter E5. The run then trains E5 for each seed and starts the gated candidates from the corresponding E5 encoders and head. Gated fine-tuning uses AdamW at $2\times10^{-5}$. Checkpoint selection maximises validation Ctd with IBS as the tie-break, subject to an NLL increase of at most 2\% over the initial candidate checkpoint. The fusion selection includes a minimum validation Ctd gain of 0.002 over its incumbent where specified by the selection policy. The forest fits on the selected backbone's train embeddings, and its blend weight is selected separately for each seed on validation Ctd with IBS as the tie-break. The notebook evaluates test after all these selections.
 
 \subsection{Metrics}
 \label{sec:metrics}
 
+Harrell's C-index measures ordering from a scalar prediction. The official run uses one-year survival probability, and the encoder ablation also reports the five-year counterpart. Adjusted Antolini concordance (Ctd) uses the predicted survival curves at comparable event times. Higher concordance indicates better discrimination. The integrated Brier score (IBS) and integrated negative binomial log-likelihood (INBLL) evaluate survival probabilities and are lower for better predictions. The official paper-style computation uses Kaplan--Meier estimates of censoring on the evaluation cohort and integrates over the first 75 points of a 100-point follow-up grid. The RSF/GBSA notebooks also report native-risk Harrell concordance and a separate annual IBS over years 1--5 using training censoring information. The comparison CSV preserves these measures in separate columns.
+
+The official run uses 1,000 patient bootstrap replicates per fitted model and seed for percentile intervals on pooled metrics. Paired bootstrap resampling uses the same patient indices for the neural, forest, and blend curves. The standard deviation across the three training seeds describes variability across fits on the fixed split. Cancer-specific scoring requires at least 20 test patients and two deaths. Although the model predicts on a 30-year grid, the data support is concentrated at earlier horizons, as shown in Section~\ref{sec:eda}.
+
 \section{Results}
 \label{sec:results}
+
+\subsection{Pooled test performance}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Pooled test results on 1,092 patients with 354 deaths. OSCAR and E5 values are means over three seeds. Other rows are separate fitted references. Higher C-index and Ctd and lower IBS and INBLL are preferred.}
+    \label{tab:main-results}
+    \begin{tabular}{lrrrr}
+        \toprule
+        Model & C-index & Ctd & IBS & INBLL \\
+        \midrule
+        Cox PH & 0.7945 & 0.7943 & 0.1430 & 0.4367 \\
+        Elastic Net Cox & 0.8000 & 0.7999 & \textbf{0.1419} & \textbf{0.4334} \\
+        MultiSurv, paper-faithful 4-modality & 0.772 & 0.773 & 0.161 & 0.480 \\
+        InterFusion v5 max-fusion control & 0.7751 & 0.7755 & 0.1610 & 0.4800 \\
+        InterFusion v5, fine-tuned & 0.7843 & 0.7846 & 0.1537 & 0.4601 \\
+        InterFusion v5, from scratch & 0.7824 & 0.7827 & 0.1527 & 0.4622 \\
+        E5 structured encoders + hard max & 0.7921 & 0.7959 & 0.1436 & 0.4389 \\
+        \midrule
+        OSCAR gated neural & 0.8048 & 0.8074 & 0.1453 & 0.4615 \\
+        OSCAR gated embedding + RSF & \textbf{0.8115} & 0.8117 & 0.1430 & 0.4389 \\
+        OSCAR neural--RSF blend & 0.8103 & \textbf{0.8119} & 0.1421 & 0.4414 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The blend has the highest mean test Ctd among the evaluated references in Table~\ref{tab:main-results}. Elastic Net Cox has the lowest reported IBS and INBLL. Its test advantage over Cox PH is 0.0056 in Ctd and 0.0011 in IBS. The runs share a test cohort but use different fitted representations, learning objectives and selection rules. The comparison is descriptive, and the single-fit Cox values have a different source of uncertainty from the three-seed OSCAR averages.
+
+Elastic Net Cox selects $\alpha=0.00835$ with an L1 ratio of 0.5. Its validation Ctd is 0.7729, compared with 0.7688 for Cox PH. At the median one-year risk estimated on train, the two models assign 540 and 544 test patients to the high-risk group, respectively. Both Kaplan--Meier comparisons give log-rank probabilities that round to zero in the display. The separation describes the fitted risk groups, while IBS and INBLL evaluate the individual probabilities.
+
+In the independent InterFusion run, fine-tuning increased Ctd by 0.0091 and reduced IBS by 0.0073 relative to its own max-fusion control. Training the two-stage variant independently produced a slightly lower IBS (0.1527) and a slightly lower Ctd (0.7827) than fine-tuning. These results quantify the effect of the training strategy in that run. The official fusion comparison uses the advanced encoders and is reported separately.
+
+The paper-faithful baseline illustrates the difference between pooled and within-cancer discrimination. Its test Ctd is 0.590 in glioblastoma (58 patients, 53 deaths), 0.804 in breast cancer (108 patients, 17 deaths), and 0.938 in thyroid carcinoma (50 patients, three deaths). The thyroid confidence interval spans 0.696 to 1.000. The official notebook exports its cancer-specific metrics, while its saved output displays only the pooled rows. The pooled model ordering therefore cannot establish an ordering within each cancer type.
+
+\subsection{OSCAR survival heads}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Official test results by seed. The neural weight $w$ applies to the blend. The brackets give the fitted-model 95\% bootstrap interval for Ctd.}
+    \label{tab:official-seeds}
+    \begin{tabular}{rclrrrr}
+        \toprule
+        Seed & $w$ & Head & C-index & \multicolumn{1}{c}{Ctd [95\% CI]} & IBS & INBLL \\
+        \midrule
+        42 & 0.85 & Neural & 0.8120 & 0.8145 [0.7926, 0.8365] & 0.1411 & 0.4563 \\
+           &      & RSF    & 0.8136 & 0.8140 [0.7916, 0.8354] & 0.1398 & 0.4319 \\
+           &      & Blend  & 0.8141 & 0.8163 [0.7941, 0.8377] & 0.1393 & 0.4401 \\
+        \addlinespace
+        43 & 0.35 & Neural & 0.7961 & 0.7992 [0.7745, 0.8233] & 0.1506 & 0.4735 \\
+           &      & RSF    & 0.8096 & 0.8097 [0.7867, 0.8326] & 0.1463 & 0.4463 \\
+           &      & Blend  & 0.8077 & 0.8089 [0.7848, 0.8316] & 0.1445 & 0.4423 \\
+        \addlinespace
+        44 & 0.80 & Neural & 0.8062 & 0.8084 [0.7854, 0.8307] & 0.1441 & 0.4546 \\
+           &      & RSF    & 0.8112 & 0.8113 [0.7887, 0.8336] & 0.1429 & 0.4385 \\
+           &      & Blend  & 0.8089 & 0.8106 [0.7875, 0.8327] & 0.1425 & 0.4418 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The blend improves Ctd and IBS over the neural head at each fitted seed. The mean differences are $+0.004503$ for Ctd and $-0.003186$ for IBS. Against RSF alone, the mean Ctd difference is $+0.000205$, with a positive difference at seed 42 and negative differences at seeds 43 and 44. The blend also has lower mean IBS and higher mean INBLL than the forest. The across-seed standard deviations for Ctd are 0.007716 for the neural head, 0.002147 for RSF, and 0.003883 for the blend. The model-wise intervals in Table~\ref{tab:official-seeds} quantify uncertainty for each fit. Appendix~\ref{app:official-diagnostics} reports the full validation weight grid and the saved paired summaries.
+
+\subsection{RSF and GBSA reference benchmark}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Pooled reference results for RSF and GBSA without MIMIR. Both algorithms are evaluated on all seven input representations.}
+    \label{tab:tree-reference}
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        & \multicolumn{3}{c}{RSF} & \multicolumn{3}{c}{GBSA} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+        Input & Ctd & IBS & INBLL & Ctd & IBS & INBLL \\
+        \midrule
+        Clinical & 0.7811 & 0.1770 & 0.5278 & 0.7461 & 0.1871 & 0.5517 \\
+        mRNA & 0.5358 & 0.2177 & 0.6240 & 0.5538 & 0.2161 & 0.6206 \\
+        miRNA & 0.5983 & 0.2127 & 0.6119 & 0.5913 & 0.2119 & 0.6101 \\
+        CNV & 0.6059 & 0.2091 & 0.6034 & 0.6003 & 0.2102 & 0.6066 \\
+        Raw concatenation & 0.6905 & 0.1958 & 0.5719 & 0.6748 & 0.2026 & 0.5894 \\
+        MultiSurv embedding & 0.7845 & 0.1522 & 0.4641 & 0.7798 & \textbf{0.1503} & 0.4569 \\
+        InterFusion embedding & \textbf{0.7903} & 0.1529 & 0.4614 & 0.7873 & 0.1512 & \textbf{0.4564} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The learned representations support stronger tree predictions than raw concatenation under both algorithms. For RSF, Ctd increases from 0.6905 on the concatenated inputs to 0.7845 on MultiSurv embeddings and 0.7903 on InterFusion embeddings. The clinical-only RSF already achieves Ctd 0.7811, compared with 0.5358--0.6059 for the single-omics RSFs. This makes the clinical model an important reference when assessing the incremental contribution of molecular inputs. GBSA on the learned representations gives the best IBS and INBLL within this benchmark. The full pooled comparison CSV includes the native-risk and one-year concordance columns, annual IBS, and the intervals visible in the saved runs.
 
 \section{Ablation Studies}
 \label{sec:ablation-studies}
 
+\subsection{Modality-specific encoders with fixed hard-max fusion}
+
+The encoder notebook changes one branch at a time relative to the generic-MLP E0 control. E1 replaces the clinical branch with FT-Transformer, E2 replaces the mRNA branch with Pathway-GAT, E3 replaces the miRNA branch with a latent Transformer, and E4 replaces the CNV branch with a chromosome Transformer. All runs use the same patient split, hard-max rule, neural-head design, survival loss, and seed set. Batch sizes vary to accommodate encoder memory use. Each alternative enters E5 if its mean paired validation NLL change from E0 is negative. All four meet this criterion in both the dedicated and official runs. The dedicated benchmark then trains E5 jointly with those choices fixed and evaluates all six scenarios on test.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Encoder ablation. Entries are means across seeds 42, 43, and 44 in the dedicated run. The last row is the joint configuration. Validation NLL selected the encoder set.}
+    \label{tab:encoder-ablation}
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        Scenario & Val.\ NLL & Test NLL & C-index & Ctd & IBS & INBLL \\
+        \midrule
+        E0 All MLPs & 0.017782 & 0.015655 & 0.7393 & 0.7422 & 0.1809 & 0.5321 \\
+        E1 Clinical & 0.017202 & 0.014787 & 0.7725 & 0.7774 & 0.1577 & 0.4771 \\
+        E2 mRNA & 0.017311 & 0.015066 & 0.7439 & 0.7446 & 0.1714 & 0.5069 \\
+        E3 miRNA & 0.016906 & 0.014757 & 0.7599 & 0.7612 & 0.1596 & 0.4803 \\
+        E4 CNV & 0.017410 & 0.015032 & 0.7446 & 0.7479 & 0.1647 & 0.4890 \\
+        E5 All four & \textbf{0.015923} & \textbf{0.013889} & \textbf{0.7921} & \textbf{0.7959} & \textbf{0.1436} & \textbf{0.4389} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Clinical FT-Transformer produces the largest single-branch test Ctd gain ($+0.0352$), followed by the miRNA latent Transformer ($+0.0189$). The miRNA branch produces the largest validation NLL decrease, $0.000877$ in the paired comparison. The mRNA and CNV substitutions yield smaller Ctd gains of $0.0023$ and $0.0057$. E5 increases Ctd by $0.0536$ and decreases IBS by $0.0373$ relative to E0. Mean five-year C-index also increases from 0.7353 to 0.7941. Marginal effects within E5 would require separate leave-one-encoder-out training. The official run repeats selection and records matched NLL changes of $-0.000581$ for clinical, $-0.000500$ for mRNA, $-0.000823$ for miRNA, and $-0.000328$ for CNV. These values belong to the official run, while Table~\ref{tab:encoder-ablation} reports the dedicated encoder run.
+
+All 18 encoder fits separate test patients into two equal-sized groups of 546 using the test median of predicted one-year risk for a descriptive Kaplan--Meier comparison. The notebook displays very small log-rank probabilities as zero at its saved precision. The thresholds are descriptive and do not define a prospective decision rule. For cancer-level analysis, 19 of the 33 types meet the minimum test sample and death counts. The subgroup rows shown in the notebook are a truncated view of the exported table.
+
+\subsection{Fusion with the selected encoder set}
+
+The official run compares E5 hard max with scalar gating, gated residual fusion, and tokenized InterFusion followed by gated residual fusion. The residual fusion mixes a masked weighted average with element-wise max. InterFusion splits each modality embedding into eight 64-dimensional tokens. Four-head cross-attention reads other observed modalities, and a gated residual decoder returns an update to the original modality vector. The InterFusion variant starts at the E5 prediction through zero-initialised updates and a hard-max initial mix. Its first 30 epochs train adapters and auxiliary modality heads, followed by joint fine-tuning at a lower learning rate for inherited weights.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Validation fusion selection in the official run. All rows use the selected encoder set.}
+    \label{tab:fusion-official}
+    \begin{tabular}{lrrr}
+        \toprule
+        Fusion & Ctd & IBS & NLL \\
+        \midrule
+        E5 masked hard max & 0.785587 & \textbf{0.142099} & \textbf{0.015839} \\
+        Gated residual & 0.786623 & 0.152232 & 0.016343 \\
+        InterFusion + gated residual & 0.787023 & 0.142934 & 0.015937 \\
+        Scalar gated (selected) & \textbf{0.787685} & 0.153754 & 0.016339 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Scalar gating exceeds the E5 validation Ctd by 0.002098 and meets the 0.002 gain threshold. InterFusion with a gated residual has lower IBS than scalar gating and falls short of the incumbent on Ctd. Masked hard max gives the lowest validation IBS and NLL. The choice reflects the decision to prioritise Ctd for the backbone. Test results in Table~\ref{tab:official-seeds} compare the three heads after this selection.
+
+The earlier fusion-alternatives notebook compares six aggregation rules. Its supplied summary in Table~\ref{tab:earlier-fusion} shows the highest Ctd for gating and the lowest IBS and INBLL for masked max. Raw concatenation has the weakest results in this comparison. The CSV identifies the provenance as a supplied summary table because the corresponding notebook contains no saved output.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Earlier late-fusion comparison from the supplied project table. The official validation comparison is reported in Table~\ref{tab:fusion-official}.}
+    \label{tab:earlier-fusion}
+    \begin{tabular}{lrrrr}
+        \toprule
+        Fusion & C-index & Ctd & IBS & INBLL \\
+        \midrule
+        Max & 0.7755 & 0.7758 & 0.1613 & 0.4806 \\
+        Masked max & 0.7816 & 0.7818 & \textbf{0.1579} & \textbf{0.4734} \\
+        Mean & 0.7767 & 0.7765 & 0.1591 & 0.4786 \\
+        Concatenation & 0.7399 & 0.7398 & 0.3325 & 1.0265 \\
+        Gated & \textbf{0.7860} & \textbf{0.7868} & 0.1612 & 0.4848 \\
+        Attention & 0.7828 & 0.7834 & 0.1577 & 0.4756 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Sensitivity to modality removal}
+
+The InterFusion audit removes one representation immediately before late max fusion and measures the change in Ctd without refitting the checkpoint. For InterFusion models, other representations can already contain information from the removed modality through cross-attention. The numbers describe sensitivity at the audited layer.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Change in test Ctd after zeroing one representation in the independent InterFusion v5 benchmark. Negative values indicate lower Ctd.}
+    \label{tab:modality-removal}
+    \begin{tabular}{lrrrr}
+        \toprule
+        Checkpoint & Clinical & mRNA & miRNA & CNV \\
+        \midrule
+        Max-fusion control & $-0.1415$ & $-0.0015$ & $-0.0095$ & $-0.0009$ \\
+        Fine-tuned InterFusion & $-0.0306$ & $+0.0007$ & $-0.0021$ & $+0.0024$ \\
+        From-scratch InterFusion & $-0.0245$ & $-0.0035$ & $-0.0167$ & $+0.0027$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Clinical removal causes the largest drop in all three checkpoints. It supplies about 29--30\% of the max-fused coordinates, showing that coordinate ownership and predictive sensitivity measure different quantities. In the dedicated encoder run, the E5 seed-44 audit likewise shows a large drop in five-year C-index after clinical removal ($-0.3451$), compared with individual omics changes between $-0.0012$ and $+0.0050$. These perturbations retain the fitted heads and describe model reliance under the indicated removal rule.
+
+\subsection{Missing-assay imputation}
+
+The MIMIR notebook trains omics autoencoders and aligns their latent representations with reconstruction, cross-modal reconstruction, and contrastive losses. In validation, each target assay is hidden in patients with an observed target and source. Using both other omics as sources, mRNA reconstruction achieves MSE 0.058651 and MAE 0.201154, and miRNA achieves MSE 0.009669 and MAE 0.055607 on their processed scales. CNV classification from mRNA and miRNA reaches 0.8844 accuracy and 0.3129 macro-F1. The gap between accuracy and macro-F1 calls for per-state evaluation. A saved reload smoke check imputes 1,121 mRNA, 1,889 miRNA, and 73 CNV training blocks while retaining observed values. This check uses train-only inference. The separate tree experiment uses the frozen imputer on missing blocks in all three splits.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Pooled RSF/GBSA v4.2 results with MIMIR inference. IBS is the paper-style value. The CSV also records native-risk concordance, annual IBS, and available intervals.}
+    \label{tab:mimir-tree}
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \multicolumn{2}{c}{RSF} & \multicolumn{2}{c}{GBSA} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        Input & Ctd & IBS & Ctd & IBS \\
+        \midrule
+        Clinical & 0.7791 & 0.1749 & 0.7461 & 0.1871 \\
+        mRNA & 0.5483 & 0.2145 & 0.5541 & 0.2136 \\
+        miRNA & 0.6006 & 0.2085 & 0.5974 & 0.2079 \\
+        CNV & 0.6027 & 0.2083 & 0.5958 & 0.2102 \\
+        Raw concatenation & 0.6925 & 0.1961 & 0.6756 & 0.2030 \\
+        MultiSurv embedding & 0.7822 & \textbf{0.1518} & 0.7752 & 0.1526 \\
+        InterFusion embedding & \textbf{0.7834} & 0.1548 & 0.7773 & 0.1557 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Within the MIMIR run, the best Ctd is 0.7834 for InterFusion embeddings with RSF. Raw concatenation reaches 0.6925 with RSF. The paired Ctd difference for clinical GBSA minus clinical RSF is $-0.0330$ (95\% CI $[-0.0489,-0.0178]$). On GBSA, the corresponding difference between InterFusion and MultiSurv embeddings is $+0.0020$ (95\% CI $[-0.0060,0.0108]$). These contrasts compare inputs or algorithms within one imputation protocol. The reference tree benchmark in Table~\ref{tab:tree-reference} comes from a different notebook version and training protocol. A matched comparison would require running both imputation settings with the same v4.2 configurations. The Cox--MIMIR notebook implements a separate comparison, with no execution output saved in the supplied copy.
+
+DACMVA is a separate CNV-to-mRNA variational imputation scenario. Its four-modality comparison pairs a max-fusion control with a variant that replaces absent mRNA with CNV-derived predictions and oversamples the affected training patients. The supplied table reports Ctd decreasing from 0.7477 to 0.7342 and IBS increasing from 0.1570 to 0.1801. These figures describe the combined imputation and sampling policy, and their provenance is a supplied table rather than persisted notebook output.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
-OSCAR combines modality-specific representations of clinical variables, mRNA, miRNA, and CNV for survival prediction under right censoring. The evaluated pipeline uses structured encoders, validation-selected scalar gated fusion, and a blend of neural survival curves with a random survival forest fitted to frozen embeddings. Structured encoders improved prediction over the generic-MLP control in the hard-max ablation. The selected blend improved concordance over its neural head in the fitted-model comparisons, although an advantage over the forest alone was not established. These findings support evaluating representation and prediction stages separately, without establishing general superiority over strong classical models. Matched raw-concatenation experiments with MIMIR imputation provided no clear evidence of improvement; this inconclusive result does not establish equivalence or a general limitation of imputation.
+The hard-max ablation provides the clearest evidence for the structured encoders. Their joint configuration improves mean Ctd from 0.7422 to 0.7959 and lowers both integrated probability errors. In the official run, validation selects scalar gated fusion. Adding a forest on the resulting embeddings raises mean Ctd from 0.8074 for the neural head to 0.8117 for the forest, with 0.8119 for their blend. The blend's advantage over RSF alone varies by seed. Elastic Net Cox remains competitive and has lower IBS and INBLL than the official blend in the saved comparisons.
 
-The findings are bounded by a TCGA development split, heterogeneous cancer types, uneven follow-up, and limited training repeats. Patient-bootstrap comparisons condition on fitted models and do not measure training variability. Pooled discrimination also does not establish within-cancer generalization, and treatment-covariate availability at the prediction time remains to be audited. Future work should evaluate independent splits, isolate the contribution of biological priors, and validate temporally defined predictors in external cohorts before clinical or mechanistic interpretation.
+The evaluation uses one TCGA development split and three training seeds for OSCAR. Pooled rankings can reflect differences between cancer types, and few patients remain under observation at the longest horizons. The next validation would require an independent cohort, a defined prediction origin that fixes which treatment variables are available, and stronger within-cancer and missing-assay comparisons. The saved MIMIR run confirms that the imputer can be integrated into tree prediction. Its incremental survival benefit requires a matched comparison under a single training and inference protocol.
 
 \clearpage
 \bibliographystyle{plainnat}
@@ -804,5 +1046,78 @@ Survival label & Patient follow-up after diagnosis and whether death was observe
 Availability mask & Whether a molecular assay is observed for a patient. & Binary present/absent indicator for each molecular modality. & Directs the missing-modality path; absence is not encoded as a molecular zero. \\
 \end{longtable}
 \normalsize
+
+\clearpage
+\subsection{Official run diagnostics}
+\label{app:official-diagnostics}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Validation blend grid. Entries are means across three seeds at a common candidate weight. The official evaluation applies the separately selected weights in Table~\ref{tab:official-seeds}.}
+    \label{tab:blend-grid}
+    \begin{tabular}{rrr@{\qquad}rrr}
+        \toprule
+        $w$ & Ctd & IBS & $w$ & Ctd & IBS \\
+        \midrule
+        0.00 & 0.784418 & 0.140509 & 0.55 & 0.788708 & 0.144918 \\
+        0.05 & 0.785143 & 0.140619 & 0.60 & 0.788872 & 0.145667 \\
+        0.10 & 0.785731 & 0.140788 & 0.65 & 0.788965 & 0.146475 \\
+        0.15 & 0.786317 & 0.141014 & 0.70 & 0.788968 & 0.147340 \\
+        0.20 & 0.786920 & 0.141299 & 0.75 & \textbf{0.788980} & 0.148264 \\
+        0.25 & 0.787464 & 0.141641 & 0.80 & 0.788896 & 0.149246 \\
+        0.30 & 0.787810 & 0.142042 & 0.85 & 0.788742 & 0.150286 \\
+        0.35 & 0.788100 & 0.142501 & 0.90 & 0.788564 & 0.151384 \\
+        0.40 & 0.788255 & 0.143018 & 0.95 & 0.788142 & 0.152540 \\
+        0.45 & 0.788410 & 0.143593 & 1.00 & 0.787685 & 0.153754 \\
+        0.50 & 0.788536 & 0.144226 & & & \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The average validation Ctd varies by about 0.0001 from weights 0.60 through 0.80, while validation IBS rises across this range. This flat region and the spread in the selected per-seed weights show how different choices can yield similar validation discrimination.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Official paired bootstrap summary. Each cell shows the mean and [minimum, maximum] of saved bootstrap differences. The extrema are descriptive. Percentile intervals require the individual paired draws, which are exported by the notebook and absent from its saved display.}
+    \label{tab:paired-draw-summary}
+    \begin{tabular}{rlll}
+        \toprule
+        Seed & $\Delta$Ctd vs.\ neural & $\Delta$Ctd vs.\ RSF & $\Delta$IBS vs.\ neural \\
+        \midrule
+        42 & $0.00170$ [$-0.00057$, $0.00388$] & $0.00241$ [$-0.00807$, $0.01285$] & $-0.00161$ [$-0.00418$, $0.00049$] \\
+        43 & $0.00955$ [$0.00165$, $0.01778$] & $-0.00087$ [$-0.00753$, $0.00523$] & $-0.00560$ [$-0.01593$, $0.00278$] \\
+        44 & $0.00223$ [$-0.00106$, $0.00534$] & $-0.00102$ [$-0.00978$, $0.01186$] & $-0.00152$ [$-0.00434$, $0.00056$] \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\clearpage
+\subsection{MIMIR validation reconstruction}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{All saved MIMIR validation scenarios. Each row evaluates patients with an observed target and all listed source assays. Reconstruction errors apply to the processed expression scale.}
+    \label{tab:mimir-validation}
+    \begin{tabular}{llrrrrr}
+        \toprule
+        Target & Sources & Patients & MSE & MAE & Accuracy & Macro-F1 \\
+        \midrule
+        mRNA & miRNA & 805 & 0.059604 & 0.202811 & -- & -- \\
+        mRNA & CNV & 947 & 0.060311 & 0.204500 & -- & -- \\
+        mRNA & miRNA + CNV & 800 & 0.058651 & 0.201154 & -- & -- \\
+        miRNA & mRNA & 805 & 0.009998 & 0.058317 & -- & -- \\
+        miRNA & CNV & 848 & 0.010409 & 0.061686 & -- & -- \\
+        miRNA & mRNA + CNV & 800 & 0.009669 & 0.055607 & -- & -- \\
+        CNV & mRNA & 947 & -- & -- & 0.888973 & 0.313741 \\
+        CNV & miRNA & 848 & -- & -- & 0.879536 & 0.311969 \\
+        CNV & mRNA + miRNA & 800 & -- & -- & 0.884432 & 0.312891 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The two-source rows have the lowest expression-reconstruction errors in the saved scenarios. Their evaluation subsets differ from the one-source subsets. A comparison restricted to the same patients would isolate the effect of including the second assay.
 
 \end{document}
