@@ -654,22 +654,7 @@ For patient $i$, OSCAR receives a partially observed set of modalities $\{(x_i^m
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}[
-        node distance=5mm and 10mm,
-        block/.style={draw=VinBlue, rounded corners=2pt, align=center, inner sep=6pt, font=\small},
-        flow/.style={-{Latex[length=2mm]}, draw=VinBlue}]
-        \node[block] (enc) {Four modality-specific encoders\\Observed embeddings and availability mask};
-        \node[block, below=of enc] (gate) {Masked scalar gating\\Fused embedding $z_i$};
-        \node[block, below=8mm of gate, xshift=-31mm] (neural) {Discrete-time neural head\\$\widehat S_i^{\mathrm{neural}}$};
-        \node[block, below=8mm of gate, xshift=31mm] (rsf) {Random survival forest\\$\widehat S_i^{\mathrm{RSF}}$};
-        \coordinate (headmid) at ($(neural.south)!0.5!(rsf.south)$);
-        \node[block, below=8mm of headmid] (blend) {Validation-weighted blend\\$\widehat S_i^{\mathrm{blend}}$};
-        \draw[flow] (enc) -- (gate);
-        \draw[flow] (gate) -- (neural);
-        \draw[flow] (gate) -- (rsf);
-        \draw[flow] (neural) -- (blend);
-        \draw[flow] (rsf) -- (blend);
-    \end{tikzpicture}
+    \includegraphics[width=\linewidth, trim=0 290 0 15, clip]{figures/overview_method_illustration_cropped.pdf}
     \caption{OSCAR as evaluated in the official run. The forest is fitted to frozen train embeddings from the selected gated backbone. The blend weight is chosen on validation separately for each seed.}
     \label{fig:method_overview}
 \end{figure}
