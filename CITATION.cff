@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite this repository and the original MultiSurv paper when using the code."
+title: "OSCAR: Omics-based Survival Classification and Risk Prediction"
+type: software
+authors:
+  - name: "OSCAR project contributors"
+repository-code: "https://github.com/QuanNguyen28/Intro_To_DL"
+references:
+  - type: article
+    title: "Long-term cancer survival prediction using multimodal deep learning"
+    authors:
+      - family-names: "Vale-Silva"
+        given-names: "Luis A."
+      - family-names: "Rohr"
+        given-names: "Karl"
+    year: 2021
+    doi: "10.1038/s41598-021-92799-4"
