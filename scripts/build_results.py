@@ -7,6 +7,11 @@ from pathlib import Path
 
 import pandas as pd
 
+if __package__:
+    from .report_assets import extract_plots, literature, write_table
+else:
+    from report_assets import extract_plots, literature, write_table
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "report/model_metrics_pooled_comparison.csv"
@@ -28,6 +33,7 @@ COLUMNS = [
     "metric_grid_end_y", *[f"{m}_{b}" for m in MAIN for b in ("lo", "hi")],
     *[f"{m}_sd" for m in MAIN], "reason", "protocol", "neural_weight",
     *EXTRA, *[f"{m}_{b}" for m in EXTRA for b in ("lo", "hi", "sd")],
+    "source_file", "input_modalities",
 ]
 
 
@@ -139,7 +145,17 @@ def main() -> None:
         record["result_origin"] = "user_supplied_table"
         output.append(record)
 
+    output.extend(literature(ROOT))
     table = pd.DataFrame(output, columns=COLUMNS)
+    table = table.astype({"n": "Int64", "deaths": "Int64"})
+    write_table(OUT.parent, table, MAIN)
+    extract_plots(ROOT, {
+        BASELINE: [("multisurv", 11, 0)],
+        TREE_REFERENCE: [("permutation", 27, 3)],
+        ENCODER: [("training", 18, 0), ("encoders", 22, 0)],
+        INTERFUSION: [("gates", 4, 4), ("control", 4, 6),
+                      ("finetuned", 4, 9), ("scratch", 4, 12)],
+    })
     table = table.sort_values(["protocol", "statistic", "model", "seed"])
     table.to_csv(OUT, index=False, float_format="%.6f")
     print(f"Wrote {len(table)} pooled results to {OUT}")
