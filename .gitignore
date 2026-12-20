@@ -13,6 +13,8 @@
 
 # Large local archive; retrieve or rebuild data instead
 /MultiSurv-TCGA-Raw.zip
+/src/MultiSurv-TCGA-Raw.zip
+/multisurv_ready/
 
 # Python and notebook runtime artifacts
 __pycache__/
